@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 # Initialize Sentry for error tracking
 from api.sentry_init import init_sentry
 from api.reliability import preflight, try_start_run, append_event, update_run
-from api.league_calendar import PAUSED_PERIODS, paused_month_for_league_email
+from api.league_calendar import PAUSED_PERIODS, is_paused_period, paused_month_for_league_email
 from api.email_policy import (
     CRON_PROTECTED_ACTIONS,
     DISABLED_PUBLIC_ACTIONS,
@@ -25,6 +25,7 @@ from api.email_delivery import (
     build_delivery_rows,
     deliver_batch,
     delivery_idempotency_key,
+    delivery_message_key,
     delivery_summary,
     find_reconciliation_required,
     reconcile_batch,
@@ -44,6 +45,18 @@ ORGANIZER_EMAILS = (
 )
 MONTHLY_REPORT_RECIPIENTS = ORGANIZER_EMAILS
 RESEND_BATCH_DELAY_SECONDS = 0.6
+
+
+def monthly_report_delivery(table, period):
+    return table('email_delivery_log').select('message_key,delivery_status,provider_id').eq(
+        'action', 'send_monthly_report').eq('period_label', period).execute()
+
+
+def monthly_report_accepted_count(rows, period):
+    accepted = {row['message_key'] for row in rows
+                if row.get('delivery_status') == 'accepted' and row.get('provider_id')}
+    return sum(delivery_message_key('send_monthly_report', period, recipient) in accepted
+               for recipient in MONTHLY_REPORT_RECIPIENTS)
 
 
 def _normalize_reply_to(reply_to):
@@ -1052,6 +1065,10 @@ class handler(BaseHTTPRequestHandler):
             except ValueError:
                 self._send_error(400, "period_label must look like 'November 2026'")
                 return
+            if action == 'send_monthly_report':
+                self._run_period = data.get('period_label') or previous_period_label()
+                if is_paused_period(self._run_period):
+                    paused_month = self._run_period
             if paused_month:
                 self._send_success({
                     "message": f"{paused_month} is paused; no league email was sent.",
@@ -1064,10 +1081,6 @@ class handler(BaseHTTPRequestHandler):
                 })
                 return
 
-            if action == 'send_monthly_report' and not data.get('period_label'):
-                # The report covers the month that just ended
-                self._run_period = previous_period_label()
-
             RUN_TRACKED_ACTIONS = {
                 'send_availability_check',
                 'send_final_reminder',
@@ -1078,7 +1091,19 @@ class handler(BaseHTTPRequestHandler):
                 run_id, lock_error = try_start_run(action, self._run_period, {'source': 'api/email'})
                 self._run_id = run_id
                 if lock_error:
+                    if action == 'send_monthly_report':
+                        from api.supabase_http import table
+
+                        delivery = monthly_report_delivery(table, self._run_period)
+                        if not delivery.error and monthly_report_accepted_count(
+                            delivery.data or [], self._run_period
+                        ) == len(MONTHLY_REPORT_RECIPIENTS):
+                            self._send_success({'outcome': 'already_complete', 'sent': 0})
+                            return
                     self._send_error(409, lock_error)
+                    return
+                if action == 'send_monthly_report' and not run_id:
+                    self._send_error(503, 'Monthly report could not acquire its database lock')
                     return
                 ok, preflight_details = preflight(
                     required_env=['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'RESEND_API_KEY'],

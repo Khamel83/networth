@@ -9,8 +9,9 @@ name: Monthly League Report
 
 on:
   schedule:
-    # 2nd of each month, 17:00 UTC (10am PDT / 9am PST): report on last month
-    - cron: '0 17 2 * *'
+    # Avoid the start of the hour, when GitHub can drop scheduled events.
+    - cron: '17 9 2 * *'
+      timezone: America/Los_Angeles
   workflow_dispatch:
     inputs:
       period_label:
@@ -89,16 +90,7 @@ jobs:
           echo "HTTP $HTTP_STATUS: $(cat /tmp/report.json)"
           OUTCOME=$(jq -r '.outcome // "pre_send_failure"' /tmp/report.json)
 
-          if [ "$HTTP_STATUS" = "409" ]; then
-            # Already ran for this month: check the delivery ledger instead of resending
-            RECON=$(curl -sS -X POST "$SITE_URL/api/email" \
-              -H "Content-Type: application/json" \
-              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-              -d "$(jq -nc --arg period "$PERIOD" \
-                '{action:"reconcile_email_delivery",email_action:"send_monthly_report",period_label:$period}')")
-            echo "Ledger check: $RECON"
-            OUTCOME=$(echo "$RECON" | jq -r '.outcome // "pre_send_failure"')
-          elif [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
             echo "::error::Monthly report failed with HTTP $HTTP_STATUS"
             exit 1
           fi

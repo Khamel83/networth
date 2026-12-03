@@ -12,7 +12,8 @@ of each month an all-clear goes out so silence never means "the watchdog
 died". Utility module: no Vercel handler, called from api/system.py.
 """
 from calendar import monthrange
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from html import escape
 
 from api.league_calendar import is_paused_period, next_period
@@ -20,6 +21,8 @@ from api.league_calendar import is_paused_period, next_period
 # Statuses in automation_runs that mean a job did not finish cleanly
 _BAD_RUN_STATUSES = {'failed_terminal', 'preflight_failed', 'postcheck_failed', 'repairing'}
 _LOOKBACK_DAYS = 10
+# The owner asked us to leave the November 2026 report unsent.
+_MONTHLY_RECOVERY_START = date(2027, 1, 1)
 
 
 def _label(year, month):
@@ -64,6 +67,29 @@ def _skipped_by_pause(action, period):
     return is_paused_period(period)
 
 
+def recover_missing_monthly_report(table, now, submit):
+    """Use the normal report endpoint only if neither job nor delivery exists."""
+    from api.email import monthly_report_delivery
+    from api.email_policy import is_live_delivery
+
+    today = now.astimezone(ZoneInfo('America/Los_Angeles')).date()
+    if today < _MONTHLY_RECOVERY_START or not is_live_delivery():
+        return None
+    for action, period, _ in expected_jobs(today):
+        if action != 'send_monthly_report':
+            continue
+        runs = table('automation_runs').select('id').eq('action', action).eq(
+            'period_label', period).limit(1).execute()
+        if runs.error or runs.data:
+            return None
+        delivery = monthly_report_delivery(table, period)
+        if delivery.error or delivery.data:
+            return None
+        submit(period)
+        return period
+    return None
+
+
 def run_watchdog(table, now=None):
     """Return (problems, summary). `problems` is a list of plain sentences."""
     now = now or datetime.now(timezone.utc)
@@ -93,6 +119,17 @@ def run_watchdog(table, now=None):
             problems.append(f"{description} never ran. The scheduled job may be switched off or failing before it reaches the site.")
         elif 'succeeded' not in statuses and 'repaired' not in statuses:
             problems.append(f"{description} did not finish cleanly (status: {', '.join(sorted(s or '?' for s in statuses))}).")
+        elif action == 'send_monthly_report':
+            from api.email import MONTHLY_REPORT_RECIPIENTS, monthly_report_accepted_count, monthly_report_delivery
+
+            delivery = monthly_report_delivery(table, period)
+            if delivery.error:
+                problems.append(f"Could not check email delivery for {description}: {delivery.error}")
+                continue
+            accepted = monthly_report_accepted_count(delivery.data or [], period)
+            expected = len(MONTHLY_REPORT_RECIPIENTS)
+            if accepted != expected:
+                problems.append(f"Only {accepted} of {expected} emails for {description} were accepted.")
 
     # 2. Any job in the last 10 days that failed and was never retried
     #    successfully. Bounded on purpose: older failures that were fixed by
