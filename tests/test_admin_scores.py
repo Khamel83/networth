@@ -503,11 +503,11 @@ def test_close_pairing_works_without_match_id_column():
 
 # ---------- Monthly report email ----------
 
-def _call_email(db, body, env):
+def _call_email(db, body, env, lock=('run-1', None)):
     import os
     import api.email as email
     with patch('api.supabase_http.table', db), \
-            patch('api.email.try_start_run', return_value=('run-1', None)), \
+            patch('api.email.try_start_run', return_value=lock), \
             patch('api.email.preflight', return_value=(True, {})), \
             patch('api.email.append_event'), \
             patch('api.email.update_run'), \
@@ -560,6 +560,35 @@ def test_monthly_report_never_contacts_provider_when_delivery_disabled():
     provider.assert_not_called()
 
 
+def test_monthly_report_only_confirms_an_existing_run_with_both_receipts():
+    from api.email import MONTHLY_REPORT_RECIPIENTS
+    from api.email_delivery import delivery_message_key
+
+    period = 'August 2026'
+    record = {'action': 'send_monthly_report', 'period_label': period}
+    rows = [
+        {**record, 'delivery_status': 'accepted', 'provider_id': f'fake-{index}',
+         'message_key': delivery_message_key(record['action'], period, recipient)}
+        for index, recipient in enumerate(MONTHLY_REPORT_RECIPIENTS)
+    ]
+    env = {'CRON_SECRET': 's3cret', 'EMAIL_DELIVERY_MODE': 'live'}
+    for ledger, expected_status in [(rows[:1], 409), (rows, 200)]:
+        status, data, provider = _call_email(
+            FakeDB({'email_delivery_log': ledger}), record, env, lock=(None, 'Run already exists'))
+        assert status == expected_status, data
+        if status == 200:
+            assert data['outcome'] == 'already_complete'
+        provider.assert_not_called()
+
+
+def test_monthly_report_refuses_to_send_without_a_run_lock():
+    status, data, provider = _call_email(
+        FakeDB({}), {'action': 'send_monthly_report', 'period_label': 'August 2026'},
+        {'CRON_SECRET': 's3cret', 'EMAIL_DELIVERY_MODE': 'live'}, lock=(None, None))
+    assert status == 503, data
+    provider.assert_not_called()
+
+
 def test_monthly_report_email_escapes_member_names():
     from api.email import get_monthly_report_email_html
     report = {
@@ -590,7 +619,7 @@ def test_monthly_report_workflow_is_separate_gated_and_fixed_recipients():
     root = Path(__file__).resolve().parents[1] / '.github' / 'workflows'
     source = (root / 'monthly-report.yml').read_text()
     parsed = yaml.safe_load(source)
-    assert parsed[True]['schedule'] == [{'cron': '0 17 2 * *'}]  # 'on' parses as True
+    assert parsed[True]['schedule'] == [{'cron': '17 9 2 * *', 'timezone': 'America/Los_Angeles'}]  # 'on' parses as True
     assert '.delivery_mode' in source
     assert "steps.delivery-mode.outputs.live == 'true'" in source
     assert 'send_monthly_report' in source

@@ -1,3 +1,12 @@
+## Organizer report reliability
+
+- [ ] Roll out the independent watchdog recovery for missed reports and verify the live deployment. The November 2026 report stays excluded from automatic recovery.
+- [ ] After the first eligible natural recovery, verify both organizer delivery records and one hour of Resend request analytics. The first eligible report covers January 2027.
+
+## November 2026 organizer report
+
+- [x] Check the December 3 watchdog alert. GitHub shows no December 2 report run, and production shows no job or email record for the November report. See [handoff](HANDOFF.md#november-organizer-report-missed-its-december-2-schedule--december-3-2026). Omar requested no send.
+
 ## December 2026 league pause (November 2, 2026)
 
 - [x] Production `GET /api/email` returns `paused_periods: ["December 2026"]`. Evidence: PR #43, merge `5a4e6a7`, checked November 2, 2026.

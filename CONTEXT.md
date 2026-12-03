@@ -2,6 +2,8 @@
 
 This context defines the language and invariants for assigning monthly matches in a small, dynamic women's tennis league.
 
+**November 2026 organizer report**: The December 2 schedule left no GitHub run and no production job or delivery record. The December league pause applies to December activity. Omar requested a read-only check on December 3 and asked that no email be sent. See [handoff](HANDOFF.md#november-organizer-report-missed-its-december-2-schedule--december-3-2026). The recovery change applies to future reports. It excludes the November report from automatic recovery.
+
 ## Pairing rules
 
 **Eligible player**:

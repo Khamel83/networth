@@ -66,6 +66,17 @@ class handler(BaseHTTPRequestHandler):
             "environment": os.environ.get('VERCEL_ENV', 'development')
         }).encode())
 
+    def _submit_monthly_report(self, period):
+        import httpx
+
+        response = httpx.post(
+            'https://www.networthtennis.com/api/email',
+            headers={'Authorization': self.headers['Authorization']},
+            json={'action': 'send_monthly_report', 'period_label': period},
+            timeout=25,
+        )
+        print(f"Monthly report recovery for {period}: HTTP {response.status_code}")
+
     def _run_watchdog(self):
         """Daily independent check, triggered by Vercel Cron (see vercel.json).
 
@@ -78,9 +89,16 @@ class handler(BaseHTTPRequestHandler):
             return
         try:
             from api.supabase_http import table
-            from api.watchdog import run_watchdog, watchdog_email_html
+            from api.watchdog import recover_missing_monthly_report, run_watchdog, watchdog_email_html
             now = datetime.now(timezone.utc)
+            try:
+                recovery_period = recover_missing_monthly_report(table, now, self._submit_monthly_report)
+            except Exception as exc:
+                print(f"Monthly report recovery check failed: {type(exc).__name__}")
+                recovery_period = None
             problems, summary = run_watchdog(table, now=now)
+            if recovery_period:
+                summary['monthly_report_recovery_period'] = recovery_period
         except Exception as e:
             print(f"Watchdog crashed: {e}")
             problems, summary, now = [f"The watchdog itself crashed: {e}"], {}, datetime.now(timezone.utc)

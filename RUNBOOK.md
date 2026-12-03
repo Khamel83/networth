@@ -40,9 +40,9 @@ These processes run without any human intervention:
 | 1st of month, 9am PT | Pairings generated + match emails sent | GitHub Actions |
 | 1st of month, 1pm PDT / noon PST | Read-only post-generation pairing check | GitHub Actions |
 | 15th of month, 9am PT | Mid-month reminder emails sent | GitHub Actions |
-| 2nd of month, 10am PT | Last month's report emailed to Natalie + Ashley | GitHub Actions (`monthly-report.yml`) |
+| 2nd of month, 9:17 AM PT | Last month's report emailed to Natalie + Ashley | GitHub Actions (`monthly-report.yml`) |
 | Daily | Read-only health check; fails if current-month pairings are missing after the 1st | GitHub Actions |
-| Daily, 9am PT | Watchdog (Vercel, independent of GitHub) emails the owner if any job didn't run or any email failed; all-clear on the 3rd | Vercel Cron |
+| Daily, 8 AM PST / 9 AM PDT | Watchdog checks job and email records. On days 3–9 it can recover a missed organizer report before it alerts the owner. | Vercel Cron |
 | Every 5 days | Supabase keep-alive ping (free tier pauses after 7 idle days), and scheduled workflows re-enabled to prevent GitHub's 60-day shutoff | GitHub Actions |
 | On player signup / re-join | Notice emailed to Natalie + Ashley; welcome email to the player only if `PUBLIC_TRANSACTIONAL_EMAILS=enabled` | Automatic |
 | On match score submitted | Games added to both players, pairing marked complete | Automatic (database triggers) |
@@ -110,7 +110,11 @@ If automation ever fails, trigger workflows manually from GitHub Actions.
    - `mid_month_reminder` - Send mid-month reminder
 6. Click **Run workflow**
 
-To resend a monthly report: **Actions > Monthly League Report > Run workflow**, optionally entering a month like `August 2026`. This sends real email to Natalie and Ashley; a month that already went out is not sent twice.
+The watchdog can submit the previous month's report on days 3–9 Pacific time when the report has no job or delivery records. The normal report endpoint holds the database lock, and the watchdog checks for two accepted records with provider IDs. If a delivery record already exists, review it before any manual resend. Recovery starts with the January 2027 calendar window and does not send the November 2026 report. Paused report months remain excluded.
+
+A recovery adds zero Resend requests in a normal month. A missed report uses one batch request for two messages, with one retry on rate limit. The maximum is two added API requests per hour and per month, and two emails against Resend's [free allowance of 100 per day and 3,000 per month](https://resend.com/pricing). The recovery queries at most one job row and the delivery records for one report period per watchdog invocation. It adds no provider listing calls.
+
+To request a monthly report: **Actions > Monthly League Report > Run workflow**, optionally entering a month like `August 2026`. This sends real email to Natalie and Ashley; a month that already went out is not sent twice.
 
 ### Read-only API checks (safe, no emails sent)
 ```bash
