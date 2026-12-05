@@ -6,7 +6,9 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from api.watchdog import expected_jobs, run_watchdog, watchdog_email_html
+from api.watchdog import (
+    expected_jobs, recover_missing_monthly_report, run_watchdog, watchdog_email_html,
+)
 
 
 class Result(SimpleNamespace):
@@ -47,6 +49,18 @@ NOW = datetime(2026, 10, 5, 16, 0, tzinfo=timezone.utc)
 RECENT = '2026-10-01T20:00:00+00:00'
 
 
+def accepted_report(period):
+    from api.email import MONTHLY_REPORT_RECIPIENTS
+    from api.email_delivery import delivery_message_key
+
+    return [
+        {'action': 'send_monthly_report', 'period_label': period, 'delivery_status': 'accepted',
+         'message_key': delivery_message_key('send_monthly_report', period, recipient),
+         'provider_id': f'fake-provider-{index}'}
+        for index, recipient in enumerate(MONTHLY_REPORT_RECIPIENTS)
+    ]
+
+
 def healthy_october():
     return {
         'automation_runs': [
@@ -61,7 +75,7 @@ def healthy_october():
              'message_key': 'generate_pairings:October 2026:1', 'created_at': RECENT},
             {'action': 'generate_pairings', 'period_label': 'October 2026', 'delivery_status': 'accepted',
              'message_key': 'generate_pairings:October 2026:2', 'created_at': RECENT},
-        ],
+        ] + accepted_report('September 2026'),
     }
 
 
@@ -137,7 +151,7 @@ def test_email_html_escapes():
 
 # ---------- Endpoint (Vercel Cron) ----------
 
-def _call(db, auth='Bearer s3cret', now=NOW, send=None):
+def _call(db, auth='Bearer s3cret', now=NOW, send=None, submit=None):
     import api.system as system
     send = send or Mock(return_value={'sent': True})
     handler = system.handler(Mock(), None, None)
@@ -153,7 +167,10 @@ def _call(db, auth='Bearer s3cret', now=NOW, send=None):
         def now(cls, tz=None):
             return now
 
-    with patch.dict(os.environ, {'CRON_SECRET': 's3cret', 'ADMIN_EMAIL': 'owner@example.net'}), \
+    with patch.dict(os.environ, {'CRON_SECRET': 's3cret', 'ADMIN_EMAIL': 'owner@example.net',
+                                  'EMAIL_DELIVERY_MODE': 'live'}), \
+            patch.object(handler, '_submit_monthly_report', submit or Mock(
+                side_effect=AssertionError('unexpected report submission'))), \
             patch('api.supabase_http.table', fake(db)), \
             patch('api.system.datetime', FrozenDatetime), \
             patch('api.email.send_email', send):
@@ -291,3 +308,73 @@ def test_watchdog_flags_pairings_in_paused_month():
 def test_watchdog_still_alarms_if_january_has_no_pairings():
     problems, _ = run_watchdog(fake({}), now=datetime(2027, 1, 10, 16, tzinfo=timezone.utc))
     assert any('no January 2027 pairings' in p for p in problems)
+
+
+RECOVERY_NOW = datetime(2027, 2, 3, 16, tzinfo=timezone.utc)
+
+
+def test_watchdog_recovers_missed_report_and_checks_both_receipts():
+    from api.email import send_bulk_emails
+
+    db = {'automation_runs': [], 'email_delivery_log': []}
+    provider = Mock(return_value={'data': [{'id': 'fake-provider-0'}, {'id': 'fake-provider-1'}]})
+
+    def canonical_endpoint(period):
+        result = send_bulk_emails([
+            {'to': ['organizer-1@example.net']}, {'to': ['organizer-2@example.net']},
+        ], idempotency_key=f'fake-report:{period}')
+        assert result['sent'] == 2
+        db['automation_runs'].append({
+            'action': 'send_monthly_report', 'period_label': period,
+            'status': 'succeeded', 'started_at': RECOVERY_NOW.isoformat(),
+        })
+        db['email_delivery_log'] = accepted_report(period)
+
+    submit = Mock(side_effect=canonical_endpoint)
+    with patch('resend.Batch.send', provider), patch.dict(os.environ, {'RESEND_API_KEY': 'fake-key'}):
+        for minute in range(60):
+            status, data, _ = _call(db, now=RECOVERY_NOW.replace(minute=minute), submit=submit)
+            assert status == 200
+            assert not any('report to Natalie + Ashley' in problem for problem in data['problems'])
+            if minute == 0:
+                assert data['summary']['monthly_report_recovery_period'] == 'January 2027'
+    submit.assert_called_once_with('January 2027')
+    provider.assert_called_once()
+    assert len(provider.call_args.args[0]) == 2
+
+
+def test_watchdog_leaves_partial_or_unconfirmed_report_for_review():
+    report_rows = accepted_report('January 2027')
+    report_rows[1]['provider_id'] = None
+    submit = Mock()
+    db = {'automation_runs': [], 'email_delivery_log': report_rows}
+    with patch.dict(os.environ, {'EMAIL_DELIVERY_MODE': 'live'}):
+        assert recover_missing_monthly_report(fake(db), RECOVERY_NOW, submit) is None
+    db['automation_runs'].append({
+        'action': 'send_monthly_report', 'period_label': 'January 2027',
+        'status': 'succeeded', 'started_at': RECOVERY_NOW.isoformat(),
+    })
+    _, data, _ = _call(db, now=RECOVERY_NOW, submit=submit)
+    assert any('Only 1 of 2' in problem for problem in data['problems'])
+    submit.assert_not_called()
+
+
+def test_watchdog_does_not_backfill_november_or_the_paused_month():
+    submit = Mock()
+    for now in (datetime(2026, 12, 3, 16, tzinfo=timezone.utc),
+                datetime(2027, 1, 3, 16, tzinfo=timezone.utc),
+                RECOVERY_NOW.replace(day=2), RECOVERY_NOW.replace(day=10)):
+        _call({}, now=now, submit=submit)
+    submit.assert_not_called()
+
+
+def test_watchdog_does_not_submit_after_failed_read_or_when_delivery_is_disabled():
+    submit = Mock()
+    with patch.dict(os.environ, {'EMAIL_DELIVERY_MODE': 'live'}):
+        for table in ('automation_runs', 'email_delivery_log'):
+            assert recover_missing_monthly_report(
+                fake({'_errors': {table: 'HTTP 503'}}), RECOVERY_NOW, submit
+            ) is None
+    with patch.dict(os.environ, {'EMAIL_DELIVERY_MODE': 'disabled'}):
+        assert recover_missing_monthly_report(fake({}), RECOVERY_NOW, submit) is None
+    submit.assert_not_called()
