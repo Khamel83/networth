@@ -1,0 +1,133 @@
+{
+  "2ced43f567777a10b056dc3e78236f420ca9cc56": {
+    "hash": "2ced43f56777",
+    "message": "docs: add April 2026 lessons (NULL rank, preflight test, test email filter)",
+    "enriched": {
+      "summary": "Added new lessons for April 2026 to the CLAUDE.md documentation, including entries for NULL rank, preflight test, and test email filter.",
+      "tags": [
+        "docs",
+        "April2026",
+        "lessons",
+        "preflight test",
+        "email filter"
+      ],
+      "category": "documentation"
+    }
+  },
+  "bcd85ef6bad46923a8bc034dcd9e50493d9e7b25": {
+    "hash": "bcd85ef6bad4",
+    "message": "fix: pairings crash on NULL rank + safe auth preflight test",
+    "enriched": {
+      "raw": "openrouter/free failed after 3 attempts: HTTP 400: Bad Request \u2014 {\"error\":{\"message\":\"Provider returned error\",\"code\":400,\"metadata\":{\"raw\":\"{\\n  \\\"error\\\": {\\n    \\\"code\\\": 400,\\n    \\\"message\\\": \\\"Developer instruction is not enabled for models/gemma-3-4b-it\\\",\\n",
+      "status": "failed"
+    }
+  },
+  "6af1791c0ea68fc621a1d8925b61a2b74bea686d": {
+    "hash": "6af1791c0ea6",
+    "message": "docs: fix CRON_SECRET guide \u2014 you can't copy secrets",
+    "enriched": {
+      "raw": "Rate limited by OpenRouter. Back off.",
+      "status": "failed"
+    }
+  },
+  "b6c4ded9f9abdb4674e20cde84bd486e53ef5ce5": {
+    "hash": "b6c4ded9f9ab",
+    "message": "fix: handle 409 in health-check recovery loop",
+    "enriched": {
+      "summary": "Fix health-check recovery loop to handle 409 responses",
+      "tags": [
+        "bugfix",
+        "health-check",
+        "workflow",
+        "ci"
+      ],
+      "category": "bugfix"
+    }
+  },
+  "30aa326959b4e10ec55153970febd2bfb2581107": {
+    "hash": "30aa326959b4",
+    "message": "fix: treat HTTP 409 as success in all email workflow jobs",
+    "enriched": {
+      "summary": "Treat HTTP 409 responses as successful in all email workflow jobs",
+      "tags": [
+        "fix",
+        "http",
+        "409",
+        "email",
+        "workflow"
+      ],
+      "category": "bugfix"
+    }
+  },
+  "3b584f77ef0e455c8770fa11fb9af6f66bd967b4": {
+    "hash": "3b584f77ef0e",
+    "message": "chore: sync oneshot framework (skills, agents, AGENTS.md)",
+    "enriched": {
+      "summary": "Synchronize the oneshot framework by updating the humanizer skill.",
+      "tags": [
+        "oneshot-framework",
+        "skills",
+        "humanizer"
+      ],
+      "category": "chore"
+    }
+  },
+  "6f7be7f3dc0ff507a31dd0ecbb5a1d34b5e39136": {
+    "hash": "6f7be7f3dc0f",
+    "message": "feat: add clear_period action to pairings API for admin rematch",
+    "enriched": {
+      "summary": "Add clear_period action to pairings API to support admin rematch",
+      "tags": [
+        "feature",
+        "api",
+        "pairings",
+        "admin",
+        "rematch"
+      ],
+      "category": "feat"
+    }
+  },
+  "7360903a8c605af2fa9bb8b3fb81b0fb27b72263": {
+    "hash": "7360903a8c60",
+    "message": "fix: check matches table for repeat prevention, not just match_assignments",
+    "enriched": {
+      "summary": "Fix repeat prevention logic to verify matches table instead of only match_assignments",
+      "tags": [
+        "fix",
+        "pairings",
+        "repeat-prevention",
+        "backend"
+      ],
+      "category": "bugfix"
+    }
+  },
+  "0cd652be40243b7c5f0684eb1739764f8854b1e7": {
+    "hash": "0cd652be4024",
+    "message": "fix: clear_period clears email_log FK + automation_runs lock before deleting",
+    "enriched": {
+      "summary": "Fix clears email_log foreign key and automation_runs lock before deleting period data.",
+      "tags": [
+        "bug",
+        "database",
+        "foreign-key",
+        "cleanup",
+        "automation"
+      ],
+      "category": "bug"
+    }
+  },
+  "64d5c70fcae928f96628ae8446c57d6bd3afba83": {
+    "hash": "64d5c70fcae9",
+    "message": "feat: add dry_run mode to pairings API for human preview before sending",
+    "enriched": {
+      "summary": "Adds a dry_run mode to the pairings API allowing users to preview pairings before sending.",
+      "tags": [
+        "dry-run",
+        "preview",
+        "API",
+        "feature"
+      ],
+      "category": "feat"
+    }
+  }
+}

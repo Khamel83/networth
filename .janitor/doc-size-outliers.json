@@ -1,0 +1,51 @@
+{
+  "outlier_count": 9,
+  "threshold_kb": 100,
+  "outliers": [
+    {
+      "file": ".playwright-mcp/homepage-full.png",
+      "size_kb": 585.4,
+      "type": "binary"
+    },
+    {
+      "file": ".playwright-mcp/mobile-iphone14-390x844.png",
+      "size_kb": 538.3,
+      "type": "binary"
+    },
+    {
+      "file": ".playwright-mcp/dashboard-logged-in.png",
+      "size_kb": 529.1,
+      "type": "binary"
+    },
+    {
+      "file": ".playwright-mcp/profiles-page.png",
+      "size_kb": 512.4,
+      "type": "binary"
+    },
+    {
+      "file": ".playwright-mcp/admin-pending-approval.png",
+      "size_kb": 510.9,
+      "type": "binary"
+    },
+    {
+      "file": ".playwright-mcp/login-page-after-deploy.png",
+      "size_kb": 504.0,
+      "type": "binary"
+    },
+    {
+      "file": ".playwright-mcp/login-page-notice.png",
+      "size_kb": 504.0,
+      "type": "binary"
+    },
+    {
+      "file": ".playwright-mcp/mobile-homepage-test.png",
+      "size_kb": 472.0,
+      "type": "binary"
+    },
+    {
+      "file": "public/dashboard.html",
+      "size_kb": 111.8,
+      "type": "text"
+    }
+  ]
+}

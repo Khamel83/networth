@@ -1,0 +1,35 @@
+{
+  "decisions": [
+    {
+      "what": "Use Supabase HTTP client for API interactions",
+      "why": "Repeated use of SUPABASE_URL and SUPABASE_KEY and editing supabase_http.py indicate the chosen approach for API calls."
+    },
+    {
+      "what": "Edit pairings.py to integrate new functionality",
+      "why": "Multiple file_written events on pairings.py show active modification of that module."
+    },
+    {
+      "what": "Run pytest to verify changes",
+      "why": "Executed python3 -m pytest tests/ and captured output, confirming testing step."
+    }
+  ],
+  "blockers": [
+    {
+      "what": "DeleteBuilder not found",
+      "reason": "grep search for DeleteBuilder, def delete, or class Delete in supabase_http returned no matches, suggesting the delete implementation is missing."
+    },
+    {
+      "what": "Incomplete curl deletion command",
+      "reason": "curl -s -X POST ... appears without visible response handling, indicating the deletion request may be stalled or awaiting further steps."
+    },
+    {
+      "what": "Automation run detection unclear",
+      "reason": "grep for try_start_run, run_log, automation_runs in reliability.py returned no results, leaving uncertainty about run tracking."
+    }
+  ],
+  "discoveries": [
+    "Supabase credentials are consistently used across sessions.",
+    "Delete request response can be inspected via /tmp/del_response.json.",
+    "pytest execution completes but output is truncated; only the last five lines were captured."
+  ]
+}

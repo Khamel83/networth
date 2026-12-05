@@ -1,0 +1,80 @@
+{
+  "oversized_files": [
+    {
+      "path": "api/email.py",
+      "lines": 940
+    },
+    {
+      "path": "api/pairings.py",
+      "lines": 939
+    },
+    {
+      "path": "tests/test_api.py",
+      "lines": 687
+    }
+  ],
+  "oversized_functions": [
+    {
+      "path": "api/email.py",
+      "function": "do_POST",
+      "lines": 327
+    },
+    {
+      "path": "api/pairings.py",
+      "function": "do_POST",
+      "lines": 319
+    },
+    {
+      "path": "api/auth.py",
+      "function": "do_POST",
+      "lines": 211
+    },
+    {
+      "path": "api/pairings.py",
+      "function": "generate_pairings",
+      "lines": 182
+    },
+    {
+      "path": "api/profile.py",
+      "function": "do_POST",
+      "lines": 165
+    },
+    {
+      "path": "api/matches.py",
+      "function": "do_POST",
+      "lines": 156
+    },
+    {
+      "path": "api/admin.py",
+      "function": "do_POST",
+      "lines": 149
+    },
+    {
+      "path": "api/admin.py",
+      "function": "do_GET",
+      "lines": 144
+    },
+    {
+      "path": "api/system.py",
+      "function": "_handle_reconcile_month",
+      "lines": 125
+    },
+    {
+      "path": "api/join.py",
+      "function": "do_POST",
+      "lines": 121
+    },
+    {
+      "path": "api/matches.py",
+      "function": "_get_outstanding_matches",
+      "lines": 115
+    },
+    {
+      "path": "api/email.py",
+      "function": "get_avail",
+      "lines": 111
+    }
+  ],
+  "oversized_file_count": 3,
+  "oversized_function_count": 12
+}

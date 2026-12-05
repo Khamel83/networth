@@ -1,0 +1,45 @@
+{
+  "files_with_imports": 13,
+  "impact_ranking": [
+    {
+      "file": "api/supabase_http.py",
+      "downstream_count": 12
+    },
+    {
+      "file": "api/sentry_init.py",
+      "downstream_count": 10
+    },
+    {
+      "file": "api/auth.py",
+      "downstream_count": 5
+    },
+    {
+      "file": "api/email.py",
+      "downstream_count": 5
+    },
+    {
+      "file": "api/reliability.py",
+      "downstream_count": 3
+    },
+    {
+      "file": "api/pairings.py",
+      "downstream_count": 2
+    },
+    {
+      "file": "api.py",
+      "downstream_count": 1
+    },
+    {
+      "file": "api/join.py",
+      "downstream_count": 1
+    },
+    {
+      "file": "api/matches.py",
+      "downstream_count": 1
+    },
+    {
+      "file": "api/system.py",
+      "downstream_count": 1
+    }
+  ]
+}

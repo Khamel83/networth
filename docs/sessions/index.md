@@ -2,6 +2,13 @@
 
 | File | Date | Title | Topics |
 |------|------|-------|--------|
+| [20260501_172717_i_mean_yes_lets_make_that_fix_while_we_can__admin_.md.age](20260501_172717_i_mean_yes_lets_make_that_fix_while_we_can__admin_.md.age) | 2026-05-01 17:27:17 | i mean yes lets make that fix while we can (admin ... | add, age, api, auth, bug, build, config, decrypt, deploy, fix, go, python, remove, test, update |
+| [20260501_164938_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age](20260501_164938_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age) | 2026-05-01 16:49:38 | YOU MATCHED PEOPLE WITH PEOPEL THEY ALREADY MATCHE... | age, fix |
+| [20260501_161137_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age](20260501_161137_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age) | 2026-05-01 16:11:37 | YOU MATCHED PEOPLE WITH PEOPEL THEY ALREADY MATCHE... | fix |
+| [20260430_165757_1s.md.age](20260430_165757_1s.md.age) | 2026-04-30 16:57:57 | 1s | config, fix, go, rust |
+| [20260415_114322_Before_you_fucking_do_anything__check_the_motherfu.md.age](20260415_114322_Before_you_fucking_do_anything__check_the_motherfu.md.age) | 2026-04-15 11:43:22 | Before you fucking do anything, check the motherfu... | go |
+| [20260401_130535__command-name__model__command-name_.md.age](20260401_130535__command-name__model__command-name_.md.age) | 2026-04-01 13:05:35 | <command-name>/model</command-name> | add, age, config, fix, go, update |
+| [20260331_200002__command-name__model__command-name_.md.age](20260331_200002__command-name__model__command-name_.md.age) | 2026-03-31 20:00:02 | <command-name>/model</command-name> | add, age, bug, deploy, fix, go, test |
 | [20260327_210136__command-name__clear__command-name_.md.age](20260327_210136__command-name__clear__command-name_.md.age) | 2026-03-27 21:01:36 | <command-name>/clear</command-name> | age |
 | [20260327_210134_pull_from_remote_and_im_fucking_furious_that_we_ha.md.age](20260327_210134_pull_from_remote_and_im_fucking_furious_that_we_ha.md.age) | 2026-03-27 21:01:34 | pull from remote and im fucking furious that we ha... | add, age, api, auth, backend, bug, build, config, database, deploy, feature, fix, frontend, go, implement, javascript, migration, oci, postgres, python, remove, rust, session, setup, test, update |
 | [20260316_233112_ashley_wants_to_boot_Noopur_from_the_league_entire.md.age](20260316_233112_ashley_wants_to_boot_Noopur_from_the_league_entire.md.age) | 2026-03-16 23:31:12 | ashley wants to boot Noopur from the league entire... |  |

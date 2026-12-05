@@ -1,0 +1,107 @@
+{
+  "stale_count": 65,
+  "fresh_count": 0,
+  "stale_threshold_days": 30,
+  "stale_files": [
+    {
+      "file": ".beads/README.md",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": ".beads/config.yaml",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": ".beads/metadata.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": ".github/workflows/backup.yml",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": ".sops.yaml",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "CONTENT_LOCATIONS.md",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "content/courts.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "content/emails.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "content/how-it-works.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "content/landing.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "content/rules.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "content/ui.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "public/courts.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "public/fallback.html",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "public/league.json",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "requirements-vercel.txt",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "thoughts/shared/plans/2026-01-25-migrate-cloudflare-d1-astro.md",
+      "days_since_edit": 152,
+      "last_modified": "2026-01-27"
+    },
+    {
+      "file": "public/join.html",
+      "days_since_edit": 147,
+      "last_modified": "2026-02-01"
+    },
+    {
+      "file": "public/reset-password.html",
+      "days_since_edit": 147,
+      "last_modified": "2026-02-01"
+    },
+    {
+      "file": ".claude/commands/vision.md",
+      "days_since_edit": 131,
+      "last_modified": "2026-02-17"
+    }
+  ]
+}

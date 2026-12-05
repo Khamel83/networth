@@ -1,0 +1,29 @@
+{
+  "critical_files": [
+    {
+      "file": "api/pairings.py",
+      "sessions": 31,
+      "downstream_deps": 0
+    },
+    {
+      "file": ".github/workflows/biweekly-emails.yml",
+      "sessions": 12,
+      "downstream_deps": 0
+    },
+    {
+      "file": "api/supabase_http.py",
+      "sessions": 8,
+      "downstream_deps": 0
+    },
+    {
+      "file": "api/email.py",
+      "sessions": 6,
+      "downstream_deps": 0
+    },
+    {
+      "file": "tests/test_pairings.py",
+      "sessions": 4,
+      "downstream_deps": 0
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "documents_with_links": 1,
+  "total_references": 10,
+  "most_referenced": [
+    {
+      "file": "20260501_172717_i_mean_yes_lets_make_that_fix_while_we_can__admin_.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260501_164938_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260501_161137_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260430_165757_1s.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260415_114322_Before_you_fucking_do_anything__check_the_motherfu.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260401_130535__command-name__model__command-name_.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260331_200002__command-name__model__command-name_.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260327_210136__command-name__clear__command-name_.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260327_210134_pull_from_remote_and_im_fucking_furious_that_we_ha.md.age",
+      "references": 1
+    },
+    {
+      "file": "20260316_233112_ashley_wants_to_boot_Noopur_from_the_league_entire.md.age",
+      "references": 1
+    }
+  ],
+  "details": [
+    {
+      "file": "docs/sessions/index.md",
+      "total_links": 22,
+      "_all_targets": [
+        "20260501_172717_i_mean_yes_lets_make_that_fix_while_we_can__admin_.md.age",
+        "20260501_164938_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age",
+        "20260501_161137_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age",
+        "20260430_165757_1s.md.age",
+        "20260415_114322_Before_you_fucking_do_anything__check_the_motherfu.md.age",
+        "20260401_130535__command-name__model__command-name_.md.age",
+        "20260331_200002__command-name__model__command-name_.md.age",
+        "20260327_210136__command-name__clear__command-name_.md.age",
+        "20260327_210134_pull_from_remote_and_im_fucking_furious_that_we_ha.md.age",
+        "20260316_233112_ashley_wants_to_boot_Noopur_from_the_league_entire.md.age",
+        "20260315_123712_Implement_the_following_plan_.md.age",
+        "20260315_121319_what_the_fuck__how_did_we_manage_to_screw_up_the_n.md.age",
+        "20260315_104758_what_the_fuck__how_did_we_manage_to_screw_up_the_n.md.age",
+        "20260304_105115_were_failing_tests__why__look_at_the_daily_health_.md.age",
+        "20260303_214820__command-name__exit__command-name_.md.age",
+        "20260303_214708_Implement_the_following_plan_.md.age",
+        "20260303_203151_Implement_the_following_plan_.md.age",
+        "20260303_193938_1__I_don_t_think_matches_went_out_3_1_-_Natalie_re.md.age",
+        "20260218_192311_Yay_I_can_see_that_I_played_Katie__It_still_shows_.md.age",
+        "20260217_215434_Natalie_Coffen.md.age",
+        "20260216_120844_Implement_the_following_plan_.md.age",
+        "20260216_115252_Ashley_Kaufman.md.age"
+      ],
+      "targets": [
+        "20260501_172717_i_mean_yes_lets_make_that_fix_while_we_can__admin_.md.age",
+        "20260501_164938_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age",
+        "20260501_161137_YOU_MATCHED_PEOPLE_WITH_PEOPEL_THEY_ALREADY_MATCHE.md.age",
+        "20260430_165757_1s.md.age",
+        "20260415_114322_Before_you_fucking_do_anything__check_the_motherfu.md.age",
+        "20260401_130535__command-name__model__command-name_.md.age",
+        "20260331_200002__command-name__model__command-name_.md.age",
+        "20260327_210136__command-name__clear__command-name_.md.age",
+        "20260327_210134_pull_from_remote_and_im_fucking_furious_that_we_ha.md.age",
+        "20260316_233112_ashley_wants_to_boot_Noopur_from_the_league_entire.md.age"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "orphan_count": 42,
+  "orphan_files": [
+    ".claude/agents/TEMPLATE.md",
+    ".claude/commands/vision.md",
+    ".claude/skills/SKILLS_REFERENCE.md",
+    ".claude/skills/_shared/dispatch.md",
+    ".claude/skills/_shared/providers.md",
+    ".claude/skills/conduct/SKILL.md",
+    ".claude/skills/conduct/templates/ROADMAP.md",
+    ".claude/skills/conduct/templates/STATE.md",
+    ".claude/skills/debug/SKILL.md",
+    ".claude/skills/doc/SKILL.md",
+    ".claude/skills/freesearch/SKILL.md",
+    ".claude/skills/full/SKILL.md",
+    ".claude/skills/handoff/SKILL.md",
+    ".claude/skills/janitor/SKILL.md",
+    ".claude/skills/research/SKILL.md",
+    ".claude/skills/restore/SKILL.md",
+    ".claude/skills/secrets/SKILL.md",
+    ".claude/skills/short/SKILL.md",
+    ".claude/skills/tdd/SKILL.md",
+    ".claude/skills/update/SKILL.md"
+  ],
+  "total_documents": 48
+}

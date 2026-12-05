@@ -60,3 +60,4 @@ htmlcov/
 # Railway
 .railway/
 .vercel/
+.vercel

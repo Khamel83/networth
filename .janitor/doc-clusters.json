@@ -1,0 +1,84 @@
+{
+  "cluster_count": 8,
+  "total_documents": 66,
+  "clusters": [
+    {
+      "directory": ".claude",
+      "file_count": 24,
+      "files": [
+        ".claude/agents/INDEX.md",
+        ".claude/agents/TEMPLATE.md",
+        ".claude/commands/vision.md",
+        ".claude/skills/INDEX.md",
+        ".claude/skills/SKILLS_REFERENCE.md"
+      ]
+    },
+    {
+      "directory": "public",
+      "file_count": 14,
+      "files": [
+        "public/admin.html",
+        "public/courts.json",
+        "public/dashboard.html",
+        "public/fallback.html",
+        "public/index.html"
+      ]
+    },
+    {
+      "directory": "(root)",
+      "file_count": 12,
+      "files": [
+        ".sops.yaml",
+        "AGENTS.md",
+        "BUGFIX-match-history-unknown.md",
+        "BUGFIX-once-and-for-all.md",
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "directory": "content",
+      "file_count": 6,
+      "files": [
+        "content/courts.json",
+        "content/emails.json",
+        "content/how-it-works.json",
+        "content/landing.json",
+        "content/rules.json"
+      ]
+    },
+    {
+      "directory": ".github",
+      "file_count": 5,
+      "files": [
+        ".github/workflows/backup.yml",
+        ".github/workflows/biweekly-emails.yml",
+        ".github/workflows/daily-health-check.yml",
+        ".github/workflows/keep-alive.yml",
+        ".github/workflows/tests.yml"
+      ]
+    },
+    {
+      "directory": ".beads",
+      "file_count": 3,
+      "files": [
+        ".beads/README.md",
+        ".beads/config.yaml",
+        ".beads/metadata.json"
+      ]
+    },
+    {
+      "directory": "docs",
+      "file_count": 1,
+      "files": [
+        "docs/sessions/index.md"
+      ]
+    },
+    {
+      "directory": "thoughts",
+      "file_count": 1,
+      "files": [
+        "thoughts/shared/plans/2026-01-25-migrate-cloudflare-d1-astro.md"
+      ]
+    }
+  ]
+}
