@@ -1,5 +1,5 @@
 # Vercel serverless functions use the lightweight Supabase REST client.
 httpx==0.29.0
-resend==2.56.3
+resend==2.57.0
 sentry-sdk==2.77.0
 networkx==3.7
