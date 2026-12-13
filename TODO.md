@@ -1,6 +1,6 @@
 ## Organizer report reliability
 
-- [ ] Roll out the independent watchdog recovery for missed reports and verify the live deployment. The November 2026 report stays excluded from automatic recovery.
+- [ ] Roll out the independent watchdog recovery for missed reports and verify the live deployment. The November 2026 report stays excluded from automatic recovery. Source merged in https://github.com/Khamel83/networth/pull/79 (merge `872b44d`). Still needed: confirm the Vercel deployment and read-only site status, and record the evidence here.
 - [ ] After the first eligible natural recovery, verify both organizer delivery records and one hour of Resend request analytics. The first eligible report covers January 2027.
 
 ## November 2026 organizer report
