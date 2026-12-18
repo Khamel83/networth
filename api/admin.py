@@ -221,6 +221,15 @@ def build_report(period):
     }, None
 
 
+# Explicit column list: never return password or reset-token fields
+ADMIN_COLUMNS = (
+    'id,name,email,phone,skill_level,rank,total_games,matches_played,'
+    'trend,is_active,is_admin,membership_tier,has_paid,avatar_url,'
+    'unavailable_until,avail_weekday_early,avail_weekday_day,avail_weekday_late,'
+    'avail_weekend_early,avail_weekend_day,avail_weekend_late,rms_score,rms_band'
+)
+
+
 class handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(200)
@@ -244,14 +253,6 @@ class handler(BaseHTTPRequestHandler):
             if not verify_admin(email):
                 self._send_error(403, "Admin access required")
                 return
-
-            # Explicit column list — never return password fields
-            ADMIN_COLUMNS = (
-                'id,name,email,phone,skill_level,rank,total_games,matches_played,'
-                'trend,is_active,is_admin,membership_tier,has_paid,avatar_url,'
-                'unavailable_until,avail_weekday_early,avail_weekday_day,avail_weekday_late,'
-                'avail_weekend_early,avail_weekend_day,avail_weekend_late,rms_score,rms_band'
-            )
 
             # Parse query params
             parsed = urlparse(self.path)
@@ -488,7 +489,7 @@ class handler(BaseHTTPRequestHandler):
                     return
 
             # Return updated player
-            updated = table('players').select('*').eq('id', player_id).single().execute()
+            updated = table('players').select(ADMIN_COLUMNS).eq('id', player_id).single().execute()
             if updated.error:
                 self._send_error(500, f"Failed to fetch updated player: {updated.error}")
                 return
