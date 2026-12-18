@@ -1,6 +1,6 @@
 ## Organizer report recovery — December 3, 2026
 
-The report workflow moves to 9:17 AM PT on the 2nd. The Vercel watchdog can submit a report on days 3–9 if there is no job or delivery record. Both paths use the same database lock and report endpoint. The watchdog checks that Resend accepted both emails. It leaves partial or uncertain delivery for review. Automatic recovery excludes November 2026 and skips reports for paused months.
+The report workflow runs at 17:17 UTC on the 2nd (9:17 AM PST, 10:17 AM PDT); GitHub schedules ignore a `timezone` key, so it was removed (December 18, 2026). The Vercel watchdog can submit a report on days 3–9 if there is no job or delivery record. Both paths use the same database lock and report endpoint. The watchdog checks that Resend accepted both emails. It leaves partial or uncertain delivery for review. Automatic recovery excludes November 2026 and skips reports for paused months.
 
 Source branch `fix/monthly-report-watchdog`. The targeted watchdog test file passed with fake delivery, including 60 invocations in one simulated hour and one batch request. No workflow was dispatched and no email was sent. Verify the PR checks and trusted review, then confirm the Vercel deployment and read-only site status. For the next natural report, use `gh run list -w monthly-report.yml --event schedule`. If recovery runs, verify both accepted delivery records and one hour of Resend request analytics. Reused `.worktrees/claude` for isolation. Keep the worktree for future tasks.
 

@@ -9,9 +9,9 @@ name: Monthly League Report
 
 on:
   schedule:
+    # GitHub schedules run in UTC only. 17:17 UTC is 9:17 AM PST (10:17 AM PDT).
     # Avoid the start of the hour, when GitHub can drop scheduled events.
-    - cron: '17 9 2 * *'
-      timezone: America/Los_Angeles
+    - cron: '17 17 2 * *'
   workflow_dispatch:
     inputs:
       period_label:
