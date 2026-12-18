@@ -11,26 +11,6 @@ from api.sentry_init import init_sentry
 init_sentry()
 
 
-# Real player data fallback - NET WORTH Tennis East Side LA (games-won system)
-SAMPLE_PLAYERS = [
-    {"id": 1, "rank": 1, "name": "Kim Ndombe", "skill_level": "4.5 Advanced+", "total_games": 51, "matches_played": 5, "trend": "up"},
-    {"id": 2, "rank": 2, "name": "Natalie Coffen", "skill_level": "4.5 Advanced+", "total_games": 50, "matches_played": 6, "trend": "up"},
-    {"id": 3, "rank": 3, "name": "Sara Chrisman", "skill_level": "4.5 Advanced+", "total_games": 49, "matches_played": 5, "trend": "neutral"},
-    {"id": 4, "rank": 4, "name": "Arianna Hairston", "skill_level": "4.5 Advanced+", "total_games": 48, "matches_played": 4, "trend": "neutral"},
-    {"id": 5, "rank": 5, "name": "Alik Apelian", "skill_level": "4.5 Advanced+", "total_games": 45, "matches_played": 5, "trend": "neutral"},
-    {"id": 6, "rank": 6, "name": "Hannah Shin", "skill_level": "4.5 Advanced+", "total_games": 45, "matches_played": 4, "trend": "up"},
-    {"id": 7, "rank": 7, "name": "Hanna Pavlova", "skill_level": "4.0 Advanced", "total_games": 41, "matches_played": 6, "trend": "neutral"},
-    {"id": 8, "rank": 8, "name": "Maddy Whitby", "skill_level": "4.0 Advanced", "total_games": 38, "matches_played": 5, "trend": "neutral"},
-    {"id": 9, "rank": 9, "name": "Allison Dunne", "skill_level": "4.0 Advanced", "total_games": 37, "matches_played": 4, "trend": "up"},
-    {"id": 10, "rank": 10, "name": "Ashley Brooke Kaufman", "skill_level": "3.5+ Intermediate", "total_games": 33, "matches_played": 7, "trend": "neutral"},
-    {"id": 11, "rank": 11, "name": "Kaitlin Kelly", "skill_level": "3.5+ Intermediate", "total_games": 32, "matches_played": 4, "trend": "neutral"},
-    {"id": 12, "rank": 12, "name": "Page Eaton", "skill_level": "3.5+ Intermediate", "total_games": 30, "matches_played": 4, "trend": "neutral"},
-    {"id": 13, "rank": 13, "name": "Sarah Yun", "skill_level": "3.5+ Intermediate", "total_games": 29, "matches_played": 3, "trend": "neutral"},
-    {"id": 14, "rank": 14, "name": "Camille Tsalik", "skill_level": "3.5+ Intermediate", "total_games": 29, "matches_played": 3, "trend": "neutral"},
-    {"id": 15, "rank": 15, "name": "Laurie Berger", "skill_level": "3.5+ Intermediate", "total_games": 26, "matches_played": 3, "trend": "neutral"},
-    {"id": 16, "rank": 16, "name": "Katie Morey", "skill_level": "3.5 Intermediate", "total_games": 24, "matches_played": 2, "trend": "neutral"},
-]
-
 PUBLIC_PLAYER_FIELDS = (
     'id', 'name', 'skill_level', 'rank', 'total_games',
     'matches_played', 'trend', 'membership_tier', 'avatar_url', 'rms_band',

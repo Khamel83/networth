@@ -19,26 +19,6 @@ from api.ratings import has_unfinished_set, is_valid_rating_match
 init_sentry()
 
 
-# Sample matches using new schema (set scores, games won per player)
-SAMPLE_MATCHES = [
-    {"id": 1, "player1": {"name": "Kim Ndombe"}, "player2": {"name": "Natalie Coffen"},
-     "set1_p1": 6, "set1_p2": 4, "set2_p1": 6, "set2_p2": 3,
-     "player1_games": 12, "player2_games": 7, "period_label": "January 2025", "court": "Vermont Canyon"},
-    {"id": 2, "player1": {"name": "Sara Chrisman"}, "player2": {"name": "Arianna Hairston"},
-     "set1_p1": 7, "set1_p2": 5, "set2_p1": 6, "set2_p2": 4,
-     "player1_games": 13, "player2_games": 9, "period_label": "January 2025", "court": "Griffith Park"},
-    {"id": 3, "player1": {"name": "Kim Ndombe"}, "player2": {"name": "Hannah Shin"},
-     "set1_p1": 6, "set1_p2": 2, "set2_p1": 6, "set2_p2": 4,
-     "player1_games": 12, "player2_games": 6, "period_label": "December 2024", "court": "Echo Park"},
-    {"id": 4, "player1": {"name": "Natalie Coffen"}, "player2": {"name": "Alik Apelian"},
-     "set1_p1": 6, "set1_p2": 3, "set2_p1": 6, "set2_p2": 2,
-     "player1_games": 12, "player2_games": 5, "period_label": "December 2024", "court": "Silver Lake"},
-    {"id": 5, "player1": {"name": "Hannah Shin"}, "player2": {"name": "Hanna Pavlova"},
-     "set1_p1": 6, "set1_p2": 4, "set2_p1": 7, "set2_p2": 5,
-     "player1_games": 13, "player2_games": 9, "period_label": "December 2024", "court": "Los Feliz"},
-]
-
-
 def calculate_two_set_games(set1_p1, set1_p2, set2_p1, set2_p2):
     """Return the authoritative two-set totals used by the league."""
     return (
