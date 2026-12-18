@@ -363,3 +363,39 @@ def test_disabled_connectivity_probe_never_calls_resend(monkeypatch):
     assert payload['delivery_mode'] == 'disabled'
     assert payload['outcome'] == 'delivery_disabled'
     provider_probe.assert_not_called()
+
+
+def test_unlock_stale_runs_skips_recent_and_unreadable_runs(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    monkeypatch.setenv('CRON_SECRET', 'cron-secret')
+    from api.system import handler
+
+    now = datetime.now(timezone.utc)
+    rows = [
+        {'id': 'old', 'action': 'generate_pairings', 'period_label': 'X',
+         'started_at': (now - timedelta(hours=2)).isoformat()},
+        {'id': 'old-z', 'action': 'generate_pairings', 'period_label': 'X',
+         'started_at': (now - timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ')},
+        {'id': 'fresh', 'action': 'generate_pairings', 'period_label': 'X',
+         'started_at': (now - timedelta(minutes=2)).isoformat()},
+        {'id': 'missing', 'action': 'generate_pairings', 'period_label': 'X', 'started_at': None},
+        {'id': 'garbled', 'action': 'generate_pairings', 'period_label': 'X', 'started_at': 'not a date'},
+    ]
+    fake_table = Mock()
+    fake_table.select.return_value.in_.return_value.execute.return_value = SimpleNamespace(
+        data=rows, error=None
+    )
+    fake_table.update.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+        data=[{}], error=None
+    )
+    instance = _handler_request(handler, {'action': 'unlock_stale_runs'},
+                                headers={'Authorization': 'Bearer cron-secret'})
+
+    with patch('api.supabase_http.table', return_value=fake_table):
+        instance.do_POST()
+
+    instance.send_response.assert_called_with(200)
+    payload = json.loads(instance.wfile.write.call_args[0][0].decode())
+    assert sorted(r['id'] for r in payload['unlocked']) == ['old', 'old-z']
+    updated_ids = sorted(c.args[1] for c in fake_table.update.return_value.eq.call_args_list)
+    assert updated_ids == ['old', 'old-z']
