@@ -725,3 +725,22 @@ def test_player_blank_or_impossible_scores_are_still_rejected():
         status, data = _player_submit(FakeDB(tables), **scores)
         assert status == 400 and data['success'] is False
         assert tables['match_assignments'][0]['status'] == 'pending'
+
+
+def test_admin_player_update_reads_back_only_admin_columns():
+    import api.admin as admin
+    seen = []
+    real_select = FakeTable.select
+
+    def spy(self, columns='*'):
+        if self.name == 'players':
+            seen.append(columns)
+        return real_select(self, columns)
+
+    with patch.object(FakeTable, 'select', spy):
+        status, body = call_admin(FakeDB(seed()), 'do_POST',
+                                  {'action': 'deactivate', 'player_id': 'a'})
+    assert status == 200
+    assert '*' not in seen
+    assert seen[-1] == admin.ADMIN_COLUMNS
+    assert 'password' not in admin.ADMIN_COLUMNS and 'token' not in admin.ADMIN_COLUMNS
