@@ -19,7 +19,7 @@ Automated schedule (`.github/workflows/biweekly-emails.yml`):
 - 15th @ 9am PT: mid-month pending-match reminder (skips pairs whose score is already recorded)
 
 Monthly report (`.github/workflows/monthly-report.yml`, separate from pairings):
-- 2nd @ 10am PT: last month's report emailed to Natalie + Ashley only
+- 2nd @ 9:17am PT (cron `17 9 2 * *` with `timezone: America/Los_Angeles`): last month's report emailed to Natalie + Ashley only
 
 Event-driven:
 - Every signup / re-join: notice emailed to Natalie + Ashley only (details, tier, "I paid" answer)
