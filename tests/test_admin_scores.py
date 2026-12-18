@@ -619,7 +619,7 @@ def test_monthly_report_workflow_is_separate_gated_and_fixed_recipients():
     root = Path(__file__).resolve().parents[1] / '.github' / 'workflows'
     source = (root / 'monthly-report.yml').read_text()
     parsed = yaml.safe_load(source)
-    assert parsed[True]['schedule'] == [{'cron': '17 9 2 * *', 'timezone': 'America/Los_Angeles'}]  # 'on' parses as True
+    assert parsed[True]['schedule'] == [{'cron': '17 17 2 * *'}]  # UTC only; no timezone key  # 'on' parses as True
     assert '.delivery_mode' in source
     assert "steps.delivery-mode.outputs.live == 'true'" in source
     assert 'send_monthly_report' in source

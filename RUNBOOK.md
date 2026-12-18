@@ -40,7 +40,7 @@ These processes run without any human intervention:
 | 1st of month, 9am PT | Pairings generated + match emails sent | GitHub Actions |
 | 1st of month, 1pm PDT / noon PST | Read-only post-generation pairing check | GitHub Actions |
 | 15th of month, 9am PT | Mid-month reminder emails sent | GitHub Actions |
-| 2nd of month, 9:17 AM PT | Last month's report emailed to Natalie + Ashley | GitHub Actions (`monthly-report.yml`) |
+| 2nd of month, 17:17 UTC (9:17 AM PST / 10:17 AM PDT) | Last month's report emailed to Natalie + Ashley | GitHub Actions (`monthly-report.yml`) |
 | Daily | Read-only health check; fails if current-month pairings are missing after the 1st | GitHub Actions |
 | Daily, 8 AM PST / 9 AM PDT | Watchdog checks job and email records. On days 3–9 it can recover a missed organizer report before it alerts the owner. | Vercel Cron |
 | Every 5 days | Supabase keep-alive ping (free tier pauses after 7 idle days), and scheduled workflows re-enabled to prevent GitHub's 60-day shutoff | GitHub Actions |
