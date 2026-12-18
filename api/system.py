@@ -10,13 +10,33 @@ Routes:
 from http.server import BaseHTTPRequestHandler
 import json
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 # Initialize Sentry for error tracking
 from api.sentry_init import init_sentry
 from api.reliability import preflight, try_start_run, append_event, update_run
 from api.email_policy import delivery_mode, require_cron_secret
 init_sentry()
+
+# A run counts as stale only after it has been 'running' this long. Serverless
+# functions end well before this, so an older 'running' row is orphaned.
+STALE_RUN_AFTER = timedelta(minutes=15)
+
+
+def _is_stale_run(started_at, now):
+    """True only when started_at parses and is older than STALE_RUN_AFTER.
+
+    A missing or unreadable timestamp is never stale: leave that lock alone.
+    """
+    if not started_at:
+        return False
+    try:
+        started = datetime.fromisoformat(str(started_at).replace('Z', '+00:00'))
+    except ValueError:
+        return False
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    return now - started > STALE_RUN_AFTER
 
 
 class handler(BaseHTTPRequestHandler):
@@ -346,7 +366,9 @@ class handler(BaseHTTPRequestHandler):
             self._send_error(500, f"Resend connectivity check failed: {str(e)}")
 
     def _handle_unlock_stale_runs(self, data):
-        """Mark stale 'running' automation_runs as failed so locks can be retried."""
+        """Mark stale 'running' automation_runs as failed so locks can be retried.
+
+        Only rows running longer than STALE_RUN_AFTER are touched."""
         from api.supabase_http import table
 
         cron_secret = os.environ.get('CRON_SECRET', '')
@@ -358,7 +380,9 @@ class handler(BaseHTTPRequestHandler):
             self._send_error(401, "Unauthorized")
             return
 
-        action_filter = data.get('action')  # optional: only unlock a specific action
+        # optional: only unlock a specific automation action. Not 'action': that key
+        # is the request's own action ('unlock_stale_runs') and matched no run.
+        action_filter = data.get('run_action')
         period_filter = data.get('period_label')  # optional: only a specific period
 
         q = table('automation_runs').select('id, action, period_label, started_at').in_('status', ['running'])
@@ -373,7 +397,10 @@ class handler(BaseHTTPRequestHandler):
             return
 
         unlocked = []
+        now = datetime.now(timezone.utc)
         for row in (result.data or []):
+            if not _is_stale_run(row.get('started_at'), now):
+                continue
             upd = table('automation_runs').update({
                 'status': 'failed_terminal',
                 'ended_at': datetime.now(timezone.utc).isoformat(),
