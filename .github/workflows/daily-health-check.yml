@@ -57,10 +57,13 @@ jobs:
           # calendar day. This catches a skipped, delayed, or no-op first-day
           # run even when the scheduled workflow itself reports success.
           # Only an organizer-declared pause (api/league_calendar.py) exempts a month.
-          DAY="$(date +%-d)"
+          # A month with its own dates (special_cycles) is checked from the day
+          # after its pairings instead of the 2nd.
+          PAIRINGS_ON="$(jq -r --arg p "$PERIOD" '.special_cycles[$p].pairings // empty' /tmp/health-email.json)"
+          PAIRINGS_ON="${PAIRINGS_ON:-$(date +%Y-%m-01)}"
           if jq -e --arg period "$PERIOD" 'any(.paused_periods[]?; . == $period)' /tmp/health-email.json >/dev/null; then
             echo "$PERIOD is paused; no pairings are expected."
-          elif [ "$DAY" -ge 2 ] && jq -e \
+          elif [[ "$(date +%Y-%m-%d)" > "$PAIRINGS_ON" ]] && jq -e \
             '.success == true and (.pairings | type == "array") and (.pairings | length == 0)' \
             /tmp/health-pairings.json >/dev/null; then
             echo "::error::No pairings exist for $PERIOD after the monthly generation window"

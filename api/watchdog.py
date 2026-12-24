@@ -11,16 +11,17 @@ Problems are emailed to ADMIN_EMAIL (the owner) through Resend. On the 3rd
 of each month an all-clear goes out so silence never means "the watchdog
 died". Utility module: no Vercel handler, called from api/system.py.
 """
-from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from html import escape
 
-from api.league_calendar import is_paused_period, next_period
+from api.league_calendar import cycle_dates, is_paused_period, next_period
+from api.membership_rules import RENEWAL_EMAILS_START
 
 # Statuses in automation_runs that mean a job did not finish cleanly
 _BAD_RUN_STATUSES = {'failed_terminal', 'preflight_failed', 'postcheck_failed', 'repairing'}
 _LOOKBACK_DAYS = 10
+_CHECK_DAYS = 6
 # The owner asked us to leave the November 2026 report unsent.
 _MONTHLY_RECOVERY_START = date(2027, 1, 1)
 
@@ -43,28 +44,32 @@ def expected_jobs(today):
     year, month, day = today.year, today.month, today.day
     this_month = _label(year, month)
     prev_month = _label(*_previous(year, month))
-    last_day = monthrange(year, month)[1]
     jobs = []
-    if 2 <= day <= 7:
-        jobs.append(('generate_pairings', this_month, f'{this_month} pairings + match emails (1st)'))
-        jobs.append(('send_final_reminder', prev_month, f'{prev_month} final availability reminder (last day)'))
-    if 1 <= day <= 5:
-        # The 27th job can run days late; keep checking last month's into this one
-        jobs.append(('send_availability_check', prev_month, f'{prev_month} availability check (27th)'))
-    if 3 <= day <= 9:
+
+    # Opt-in emails and pairings: dates come from the league calendar, so a
+    # one-time schedule (January 2027) is checked on its own days.
+    for period in (this_month, next_period(this_month)):
+        if is_paused_period(period):
+            continue
+        dates = cycle_dates(period)
+        for action, on, what in (
+            ('send_opt_in_invitation', dates['invite'], 'opt-in invitation'),
+            ('send_opt_in_reminder', dates['final'], 'final opt-in reminder'),
+            ('generate_pairings', dates['pairings'], 'pairings + match emails'),
+        ):
+            if 1 <= (today - on).days <= _CHECK_DAYS:
+                jobs.append((action, period, f'{period} {what} (due {on.strftime("%B")} {on.day})'))
+
+    if 3 <= day <= 9 and not is_paused_period(prev_month):
         jobs.append(('send_monthly_report', prev_month, f'{prev_month} report to Natalie + Ashley (2nd)'))
-    if 16 <= day <= 23:
+    if 16 <= day <= 23 and not is_paused_period(this_month):
         jobs.append(('send_midmonth_reminders', this_month, f'{this_month} mid-month reminders (15th)'))
-    if 28 <= day <= last_day:
-        jobs.append(('send_availability_check', this_month, f'{this_month} availability check (27th)'))
-    return [job for job in jobs if not _skipped_by_pause(job[0], job[1])]
 
-
-def _skipped_by_pause(action, period):
-    # Availability emails sent during a month ask about the following month
-    if action in ('send_availability_check', 'send_final_reminder'):
-        return is_paused_period(next_period(period))
-    return is_paused_period(period)
+    # The daily membership job runs an hour after this check: look at yesterday
+    yesterday = today - timedelta(days=1)
+    if yesterday >= RENEWAL_EMAILS_START:
+        jobs.append(('membership_daily', yesterday.isoformat(), f'Daily membership job for {yesterday.isoformat()}'))
+    return jobs
 
 
 def recover_missing_monthly_report(table, now, submit):
@@ -149,7 +154,8 @@ def run_watchdog(table, now=None):
             problems.append(f"{key[0]} for {key[1]} ended as '{r.get('status')}' and has not been fixed.")
 
     # 3. This month's pairings exist and every match email was accepted
-    if today.day >= 2:
+    paired_for = (today - cycle_dates(this_month)['pairings']).days
+    if paired_for >= 1:
         pairs = table('match_assignments').select('id').eq('period_label', this_month).execute()
         if pairs.error:
             problems.append(f"Could not read {this_month} pairings: {pairs.error}")
@@ -162,7 +168,7 @@ def run_watchdog(table, now=None):
                     problems.append(f"{this_month} is paused, but {count} pairings exist for it.")
             elif count == 0:
                 problems.append(f"There are no {this_month} pairings. Players have not been matched this month.")
-            elif today.day <= 7:
+            elif paired_for <= _CHECK_DAYS:
                 ledger = table('email_delivery_log').select('delivery_status,message_key')\
                     .eq('action', 'generate_pairings').eq('period_label', this_month).execute()
                 if ledger.error:

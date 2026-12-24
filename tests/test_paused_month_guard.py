@@ -20,13 +20,11 @@ from api.league_calendar import paused_month_for_league_email  # noqa: E402
 
 
 @pytest.mark.parametrize('action,period,expected', [
-    # Availability questions ask about the following month.
-    ('send_availability_check', 'November 2026', 'December 2026'),
-    ('send_availability_check_paused_only', 'November 2026', 'December 2026'),
-    ('send_final_reminder', 'November 2026', 'December 2026'),
-    ('send_availability_check', 'December 2026', None),
-    ('send_final_reminder', 'October 2026', None),
-    # Mid-month reminders are about the current month.
+    # Every league email names the month it is about.
+    ('send_opt_in_invitation', 'December 2026', 'December 2026'),
+    ('send_opt_in_reminder', 'December 2026', 'December 2026'),
+    ('send_opt_in_invitation', 'January 2027', None),
+    ('send_opt_in_reminder', 'November 2026', None),
     ('send_midmonth_reminders', 'December 2026', 'December 2026'),
     ('send_midmonth_reminders', 'November 2026', None),
     ('send_midmonth_reminders', 'January 2027', None),
@@ -41,7 +39,7 @@ def test_paused_month_for_league_email(action, period, expected):
 
 def test_league_email_with_bad_period_label_raises():
     with pytest.raises(ValueError):
-        paused_month_for_league_email('send_availability_check', 'Nov 2026')
+        paused_month_for_league_email('send_opt_in_invitation', 'Nov 2026')
 
 
 def _post(payload):
@@ -89,9 +87,8 @@ def _run(payload):
 
 
 @pytest.mark.parametrize('action,period,paused', [
-    ('send_availability_check', 'November 2026', 'December 2026'),
-    ('send_availability_check_paused_only', 'November 2026', 'December 2026'),
-    ('send_final_reminder', 'November 2026', 'December 2026'),
+    ('send_opt_in_invitation', 'December 2026', 'December 2026'),
+    ('send_opt_in_reminder', 'December 2026', 'December 2026'),
     ('send_midmonth_reminders', 'December 2026', 'December 2026'),
 ])
 def test_paused_month_league_email_sends_nothing(action, period, paused):
@@ -110,20 +107,20 @@ def test_paused_month_league_email_sends_nothing(action, period, paused):
 def test_unpaused_month_still_starts_the_run():
     from api.email import handler  # noqa: F401  (import before patching)
 
-    instance = _post({'action': 'send_availability_check', 'period_label': 'December 2026'})
+    instance = _post({'action': 'send_opt_in_invitation', 'period_label': 'January 2027'})
     with patch.dict(os.environ, {'CRON_SECRET': 'test-cron-secret'}):
         with patch('api.email.try_start_run', return_value=(None, 'stop here')) as start_run:
             instance.do_POST()
 
     start_run.assert_called_once_with(
-        'send_availability_check', 'December 2026', {'source': 'api/email'},
+        'send_opt_in_invitation', 'January 2027', {'source': 'api/email'},
     )
     status, _ = _response(instance)
     assert status == 409
 
 
 def test_league_email_with_bad_period_label_is_refused():
-    instance, start_run = _run({'action': 'send_final_reminder', 'period_label': '2026-11'})
+    instance, start_run = _run({'action': 'send_opt_in_reminder', 'period_label': '2026-11'})
 
     status, payload = _response(instance)
     assert status == 400
@@ -132,7 +129,7 @@ def test_league_email_with_bad_period_label_is_refused():
 
 
 def test_paused_check_still_requires_the_cron_secret():
-    instance = _post({'action': 'send_availability_check', 'period_label': 'November 2026'})
+    instance = _post({'action': 'send_opt_in_invitation', 'period_label': 'December 2026'})
     with patch.dict(os.environ, {'CRON_SECRET': 'a-different-secret'}):
         instance.do_POST()
 
@@ -142,11 +139,10 @@ def test_paused_check_still_requires_the_cron_secret():
 
 
 @pytest.mark.parametrize('field,email_action,period,paused', [
-    ('email_action', 'send_availability_check', 'November 2026', 'December 2026'),
-    ('email_action', 'send_availability_check_paused_only', 'November 2026', 'December 2026'),
-    ('email_action', 'send_final_reminder', 'November 2026', 'December 2026'),
+    ('email_action', 'send_opt_in_invitation', 'December 2026', 'December 2026'),
+    ('email_action', 'send_opt_in_reminder', 'December 2026', 'December 2026'),
     ('email_action', 'send_midmonth_reminders', 'December 2026', 'December 2026'),
-    ('target_action', 'send_availability_check', 'November 2026', 'December 2026'),
+    ('target_action', 'send_opt_in_invitation', 'December 2026', 'December 2026'),
 ])
 def test_reconcile_of_paused_month_league_email_sends_nothing(field, email_action, period, paused):
     """A reconcile resends the original email, so it gets the same check."""
@@ -169,8 +165,8 @@ def test_reconcile_of_paused_month_league_email_sends_nothing(field, email_actio
 
 
 @pytest.mark.parametrize('email_action,period', [
-    ('send_availability_check', 'December 2026'),
-    ('send_final_reminder', 'October 2026'),
+    ('send_opt_in_invitation', 'January 2027'),
+    ('send_opt_in_reminder', 'October 2026'),
     ('send_midmonth_reminders', 'November 2026'),
     ('send_monthly_report', 'December 2026'),
     ('generate_pairings', 'November 2026'),

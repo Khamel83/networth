@@ -255,19 +255,12 @@ class TestEmailTemplates:
         """Welcome email should generate valid HTML"""
         from api.email import get_welcome_email_html
 
-        html = get_welcome_email_html("Test Player", "player")
+        html = get_welcome_email_html("Test Player", "2028-01-05")
 
         assert "Test Player" in html
-        assert "$35" in html  # Player tier price
+        assert "January 5, 2028" in html
+        assert "Opt in each month" in html
         assert "Welcome to Net Worth Tennis" in html
-
-    def test_welcome_email_social_butterfly_price(self):
-        """Welcome email for Social Butterfly should show $45"""
-        from api.email import get_welcome_email_html
-
-        html = get_welcome_email_html("Test Player", "social_butterfly")
-
-        assert "$45" in html
 
     def test_admin_alert_email_generates_html(self):
         """Admin alert email should generate valid HTML"""
@@ -724,17 +717,18 @@ class TestEmailReliability:
         assert result['sent'] == 0
         assert result['failed'] == len(messages)
 
-    def test_final_reminder_handler_batches_provider_calls_and_claims_ledger_rows(self):
-        """The scheduled final reminder uses bounded batches and the canonical ledger."""
+    def test_opt_in_reminder_batches_provider_calls_and_claims_ledger_rows(self):
+        """The scheduled opt-in reminder uses bounded batches and the canonical ledger."""
         from api.email import handler
         from types import SimpleNamespace
         import io
         import resend
 
         players = [
-            {'email': 'one@test.com', 'name': 'One'},
-            {'email': 'two@test.com', 'name': 'Two'},
+            {'id': 'p1', 'email': 'one@test.com', 'name': 'One', 'is_active': True, 'membership_tier': 'player'},
+            {'id': 'p2', 'email': 'two@test.com', 'name': 'Two', 'is_active': True, 'membership_tier': 'player'},
         ]
+        memberships = [{'player_id': p['id'], 'expires_on': '2098-01-01'} for p in players]
         inserted_rows = []
 
         class FakeQuery:
@@ -753,7 +747,7 @@ class TestEmailReliability:
 
             def execute(self):
                 return SimpleNamespace(
-                    data=players if self.table_name == 'players' else [],
+                    data={'players': players, 'memberships': memberships}.get(self.table_name, []),
                     error=None,
                 )
 
@@ -764,7 +758,7 @@ class TestEmailReliability:
         mock_handler.end_headers = Mock()
         mock_handler.wfile = Mock()
 
-        body = json.dumps({'action': 'send_final_reminder', 'period_label': 'October 2026'}).encode()
+        body = json.dumps({'action': 'send_opt_in_reminder', 'period_label': 'October 2097'}).encode()
         mock_handler.headers = Mock()
         mock_handler.headers.get = Mock(side_effect=lambda key, default=None: {
             'Content-Length': str(len(body)),
@@ -797,7 +791,7 @@ class TestEmailReliability:
         assert len(inserted_rows) == 1
         assert len(inserted_rows[0]) == len(players)
         assert all(row['delivery_status'] == 'pending' for row in inserted_rows[0])
-        assert all(row['message_key'].startswith('send_final_reminder:') for row in inserted_rows[0])
+        assert all(row['message_key'].startswith('send_opt_in_reminder:') for row in inserted_rows[0])
         assert len({row['idempotency_key'] for row in inserted_rows[0]}) == 1
 
     def test_midmonth_handler_batches_provider_calls_and_claims_ledger_rows(self):

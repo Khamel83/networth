@@ -1,7 +1,8 @@
 """
 Vercel Serverless Function: Join Request API
 Handles new player requests to join the ladder.
-Creates player in database with password authentication.
+Creates player in database with password authentication, and starts the
+membership from the member's own "I paid" confirmation.
 Uses hashlib for password hashing, HTTP calls for Supabase (no heavy dependencies)
 """
 from http.server import BaseHTTPRequestHandler
@@ -9,7 +10,6 @@ import json
 import os
 import hashlib
 import base64
-from datetime import datetime, timezone
 
 # Initialize Sentry for error tracking
 from api.sentry_init import init_sentry
@@ -41,11 +41,15 @@ class handler(BaseHTTPRequestHandler):
             email = data.get('email', '').strip().lower()
             phone = data.get('phone', '').strip()
             password = data.get('password', '')
-            membership_tier = data.get('membership_tier', 'player').strip()
             favorite_players = data.get('favorite_players', '').strip()
 
             if not password or len(password) < 6:
                 self._send_error(400, "Password must be at least 6 characters")
+                return
+
+            # Honor system: "I paid" is required, and it starts the membership
+            if data.get('reported_paid') is not True:
+                self._send_error(400, "Please pay on Venmo, then check the \"I paid\" box to finish signing up.")
                 return
 
             password_hash = hash_password(password)
@@ -85,7 +89,7 @@ class handler(BaseHTTPRequestHandler):
                 'phone': phone if phone else None,
                 'password_hash': password_hash,
                 'password_changed': True,
-                'membership_tier': membership_tier,
+                'membership_tier': 'player',
                 'favorite_players': favorite_players if favorite_players else None,
                 'avail_weekday_early': avail_weekday_early,
                 'avail_weekday_day': avail_weekday_day,
@@ -94,9 +98,6 @@ class handler(BaseHTTPRequestHandler):
                 'avail_weekend_day': avail_weekend_day,
                 'avail_weekend_late': avail_weekend_late,
                 'is_active': True,
-                'total_games': 0,
-                'matches_played': 0,
-                'rank': None
             }
 
             rejoined = False
@@ -119,7 +120,10 @@ class handler(BaseHTTPRequestHandler):
                     result = table('players').update(player_data).eq('id', existing_player['id']).returning().execute()
                 else:
                     try:
-                        result = table('players').insert(player_data).execute()
+                        # A returning member keeps their games; only a new one starts at zero
+                        result = table('players').insert({
+                            **player_data, 'total_games': 0, 'matches_played': 0, 'rank': None,
+                        }).execute()
                     except Exception as insert_error:
                         error_msg = str(insert_error).lower()
                         if 'duplicate' in error_msg or 'unique' in error_msg or 'already exists' in error_msg:
@@ -128,19 +132,15 @@ class handler(BaseHTTPRequestHandler):
                         raise
 
                 if result.data and len(result.data) > 0:
-                    # Best-effort: record the "I paid" checkbox. Kept out of the
-                    # main write so signup never fails if migration 05 isn't applied.
-                    # Always written so a re-joining member never keeps an old answer.
-                    reported_paid = data.get('reported_paid') is True
-                    try:
-                        flagged = table('players').update({
-                            'reported_paid': reported_paid,
-                            'reported_paid_at': datetime.now(timezone.utc).isoformat() if reported_paid else None,
-                        }).eq('id', result.data[0]['id']).execute()
-                        if flagged.error:
-                            print(f"Could not record reported_paid: {flagged.error}")
-                    except Exception as e:
-                        print(f"Could not record reported_paid: {e}")
+                    # Record "I paid" and start the 12 months. The account already
+                    # exists, so a failure here must not look like a failed signup:
+                    # the member can confirm the payment on their dashboard.
+                    from api.supabase_http import rpc
+                    from api.membership_store import record_payment
+                    payment, payment_error = record_payment(rpc, result.data[0]['id'])
+                    if payment_error:
+                        print(f"Signup payment not recorded: {payment_error}")
+                    expires_on = payment.get('term_end') if payment else None
 
                     # Heads-up to Natalie + Ashley (fixed recipients, live delivery
                     # only, best-effort: a failed notice never fails the signup)
@@ -149,13 +149,13 @@ class handler(BaseHTTPRequestHandler):
                         from api.email import notify_organizers_of_signup
                         notice_fields = {
                             k: player_data.get(k) for k in (
-                                'name', 'email', 'phone', 'membership_tier',
+                                'name', 'email', 'phone',
                                 'avail_weekday_early', 'avail_weekday_day', 'avail_weekday_late',
                                 'avail_weekend_early', 'avail_weekend_day', 'avail_weekend_late',
                             )
                         }
                         organizer_notice = notify_organizers_of_signup(
-                            {**notice_fields, 'reported_paid': reported_paid}, rejoined=rejoined
+                            {**notice_fields, 'expires_on': expires_on}, rejoined=rejoined
                         )
                         if not organizer_notice.get('sent') and not organizer_notice.get('blocked'):
                             print(f"Organizer signup notice not sent: {organizer_notice.get('error')}")
@@ -169,7 +169,7 @@ class handler(BaseHTTPRequestHandler):
                     if public_transactional_email_enabled():
                         try:
                             from api.email import send_email, get_welcome_email_html
-                            welcome_html = get_welcome_email_html(name, membership_tier)
+                            welcome_html = get_welcome_email_html(name, expires_on)
                             email_result = send_email(email, "Welcome to Net Worth Tennis!", welcome_html)
                             email_sent = bool(email_result.get('sent', False))
                             email_delivery_mode = email_result.get('delivery_mode', email_delivery_mode)
@@ -183,6 +183,8 @@ class handler(BaseHTTPRequestHandler):
                         "message": "You're in! You can now sign in to access your dashboard.",
                         "player_created": True,
                         "is_active": True,
+                        "membership_active": bool(expires_on),
+                        "membership_expires_on": expires_on,
                         "welcome_email_sent": email_sent,
                         "organizers_notified": bool(organizer_notice.get('sent')),
                         "email_delivery_mode": email_delivery_mode,

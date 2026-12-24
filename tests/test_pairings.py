@@ -87,20 +87,9 @@ class TestIsPlayerAvailable:
         p = make_player(1, 'Khamel', email='khamel@khamel.com')
         assert is_player_available(p) is False
 
-    def test_future_unavailable_until_blocks(self):
-        future = (date.today() + timedelta(days=10)).isoformat()
-        p = make_player(1, 'Alice', unavailable_until=future)
-        assert is_player_available(p) is False
-
-    def test_past_unavailable_until_allows(self):
-        past = (date.today() - timedelta(days=1)).isoformat()
-        p = make_player(1, 'Alice', unavailable_until=past)
-        assert is_player_available(p) is True
-
-    def test_today_unavailable_until_allows(self):
-        today = date.today().isoformat()
-        p = make_player(1, 'Alice', unavailable_until=today)
-        # unavailable_date == today is NOT > today, so player is available
+    def test_old_sit_out_date_no_longer_matters(self):
+        # Opting in each month replaced sitting out
+        p = make_player(1, 'Alice', unavailable_until=str(date.today() + timedelta(days=30)))
         assert is_player_available(p) is True
 
 
@@ -416,7 +405,7 @@ class TestMatchHistoryPagination:
         assert ranges == [(0, 499), (500, 999)]
 
 
-def _post_pairings(body):
+def _post_pairings(body, today=date(2027, 1, 4)):
     import io
     import json
     from unittest.mock import Mock, patch
@@ -433,6 +422,7 @@ def _post_pairings(body):
     start_run = Mock(return_value=(None, 'stop here'))
     with patch.object(pairings, '_is_cron_or_verified_admin', return_value=True), \
             patch.object(pairings, 'try_start_run', start_run), \
+            patch.object(pairings, 'league_today', return_value=today), \
             patch('api.supabase_http.table', Mock()):
         instance.do_POST()
     return instance.send_response.call_args[0][0], json.loads(instance.wfile.getvalue()), start_run
@@ -449,6 +439,26 @@ def test_unpaused_month_still_reaches_generation():
     status, _, start_run = _post_pairings({'period_label': 'January 2027'})
     assert status == 409
     start_run.assert_called_once()
+
+
+def test_pairings_wait_until_opt_in_closes():
+    status, payload, start_run = _post_pairings({'period_label': 'January 2027'}, today=date(2027, 1, 3))
+    assert status == 409
+    assert 'January 4' in payload['error']
+    start_run.assert_not_called()
+
+
+def test_only_active_opted_in_members_are_in_the_pool():
+    from api.pairings import split_by_eligibility
+    names = lambda group: [p['name'] for p in group]
+    players = [make_player(i, n) for i, n in enumerate(('In', 'LastDay', 'Lapsed', 'NoAnswer', 'SaidNo', 'NoMembership'))]
+    memberships = {0: {'expires_on': '2027-06-01'}, 1: {'expires_on': '2027-01-04'}, 2: {'expires_on': '2027-01-03'},
+                   3: {'expires_on': '2027-06-01'}, 4: {'expires_on': '2027-06-01'}}
+    answers = {0: True, 1: True, 2: True, 4: False, 5: True}
+    pool, lapsed, not_in = split_by_eligibility(players, memberships, answers, date(2027, 1, 4))
+    assert names(pool) == ['In', 'LastDay']
+    assert names(lapsed) == ['Lapsed', 'NoMembership']
+    assert names(not_in) == ['NoAnswer', 'SaidNo']
 
 
 def _rotation_roster():

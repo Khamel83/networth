@@ -186,12 +186,12 @@ def test_arbitrary_send_action_requires_cron_secret(monkeypatch):
     send_email.assert_not_called()
 
 
-def test_paused_player_bulk_action_requires_cron_secret(monkeypatch):
+def test_opt_in_bulk_action_requires_cron_secret(monkeypatch):
     monkeypatch.setenv('CRON_SECRET', 'cron-secret')
     from api.email import handler
 
     instance = _handler_request(handler, {
-        'action': 'send_availability_check_paused_only',
+        'action': 'send_opt_in_invitation',
     })
 
     with patch('api.supabase_http.table') as table:

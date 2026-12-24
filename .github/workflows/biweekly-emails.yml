@@ -9,11 +9,19 @@ name: Tennis League Emails
 
 on:
   schedule:
-    - cron: '0 17 27 * *'
+    # Normal month: opt-in invitation five days before month end (23rd-26th),
+    # final reminder on the last day, pairings on the 1st.
+    - cron: '0 17 23-26 * *'
     - cron: '0 17 28-31 * *'
     - cron: '0 17 1 * *'
     - cron: '0 20 1 * *'
     - cron: '0 17 15 * *'
+    # One-time dates from SPECIAL_CYCLES in api/league_calendar.py (January
+    # 2027). In any other year the gate skips these.
+    - cron: '0 17 30 12 *'
+    - cron: '0 17 3 1 *'
+    - cron: '0 17 4 1 *'
+    - cron: '0 20 4 1 *'
   workflow_dispatch:
     inputs:
       action:
@@ -23,8 +31,8 @@ on:
         type: choice
         options:
           - generate_pairings
-          - monthly_availability
-          - final_availability
+          - opt_in_invitation
+          - opt_in_reminder
           - mid_month_reminder
           - health_check
 
@@ -49,7 +57,11 @@ jobs:
         run: |
           set -euo pipefail
           export TZ=America/Los_Angeles
-          PERIOD="$(date '+%B %Y')"
+          THIS_MONTH="$(date '+%B %Y')"
+          NEXT_MONTH="$(date -d "$(date +%Y-%m-01) +1 month" '+%B %Y')"
+          TODAY="$(date +%Y-%m-%d)"
+          PERIOD="$THIS_MONTH"   # the month the action is about
+          SPECIAL=manual         # which kind of cron fired: true, false or manual
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             ACTION="${{ inputs.action }}"
           else
@@ -58,30 +70,27 @@ jobs:
             SCHEDULE="${{ github.event.schedule }}"
             DAY="$(date +%-d)"
             LAST_DAY="$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%-d)"
+            SPECIAL=false
             case "$SCHEDULE" in
-              '0 17 27 * *') ACTION=monthly_availability ;;
+              '0 17 23-26 * *')
+                PERIOD="$NEXT_MONTH"
+                if [ "$DAY" = "$((LAST_DAY - 5))" ]; then ACTION=opt_in_invitation; else ACTION=skip; fi ;;
               '0 17 28-31 * *')
-                if [ "$DAY" = "$LAST_DAY" ]; then
-                  ACTION=final_availability
-                else
-                  ACTION=skip
-                fi
-                ;;
+                PERIOD="$NEXT_MONTH"
+                if [ "$DAY" = "$LAST_DAY" ]; then ACTION=opt_in_reminder; else ACTION=skip; fi ;;
               '0 17 1 * *') ACTION=generate_pairings ;;
               '0 20 1 * *') ACTION=health_check ;;
               '0 17 15 * *') ACTION=mid_month_reminder ;;
+              '0 17 30 12 *') ACTION=opt_in_invitation; SPECIAL=true; PERIOD="$NEXT_MONTH" ;;
+              '0 17 3 1 *') ACTION=opt_in_reminder; SPECIAL=true ;;
+              '0 17 4 1 *') ACTION=generate_pairings; SPECIAL=true ;;
+              '0 20 4 1 *') ACTION=health_check; SPECIAL=true ;;
               *) ACTION=skip ;;
             esac
           fi
           # An organizer-declared pause is the only allowed month without
-          # pairings. Availability emails ask about the following month; every
-          # other action concerns the current month. Unreadable status fails.
+          # pairings. Unreadable status fails.
           if [ "$ACTION" != "skip" ]; then
-            AFFECTED_PERIOD="$PERIOD"
-            case "$ACTION" in
-              monthly_availability|final_availability)
-                AFFECTED_PERIOD="$(date -d "$(date +%Y-%m-01) +1 month" '+%B %Y')" ;;
-            esac
             HTTP_STATUS=$(curl -sS -o /tmp/league-status.json -w "%{http_code}" "$SITE_URL/api/email")
             if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
               echo "::error::Unable to read the league calendar: HTTP $HTTP_STATUS"
@@ -93,9 +102,38 @@ jobs:
               echo "::error::League calendar reply has no paused_periods list"
               exit 1
             fi
-            if jq -e --arg period "$AFFECTED_PERIOD" 'any(.paused_periods[]?; . == $period)' /tmp/league-status.json >/dev/null; then
-              echo "::notice::$AFFECTED_PERIOD is paused; skipping $ACTION."
-              echo "- League paused for $AFFECTED_PERIOD; skipped $ACTION" >> "$GITHUB_STEP_SUMMARY"
+            if ! jq -e '.special_cycles | type == "object"' /tmp/league-status.json >/dev/null; then
+              echo "::error::League calendar reply has no special_cycles"
+              exit 1
+            fi
+            case "$ACTION" in
+              opt_in_invitation) STEP=invite ;;
+              opt_in_reminder) STEP=final ;;
+              generate_pairings|health_check) STEP=pairings ;;
+              *) STEP='' ;;
+            esac
+            special_date() {
+              jq -r --arg p "$1" --arg s "$2" '.special_cycles[$p][$s] // empty' /tmp/league-status.json
+            }
+            if [ "$SPECIAL" = manual ]; then
+              # A manual opt-in email is about the month that is still open
+              if [ "$STEP" = invite ] || [ "$STEP" = final ]; then
+                LATE_PAIRINGS="$(special_date "$THIS_MONTH" pairings)"
+                if [ -z "$LATE_PAIRINGS" ] || [[ ! "$TODAY" < "$LATE_PAIRINGS" ]]; then PERIOD="$NEXT_MONTH"; fi
+              fi
+            elif [ -n "$STEP" ]; then
+              ON="$(special_date "$PERIOD" "$STEP")"
+              if [ "$SPECIAL" = false ] && [ -n "$ON" ]; then
+                echo "::notice::$PERIOD has its own dates; $ACTION runs on $ON."
+                echo "- $PERIOD has its own dates; $ACTION runs on $ON" >> "$GITHUB_STEP_SUMMARY"
+                ACTION=skip
+              elif [ "$SPECIAL" = true ] && { [ -z "$ON" ] || [[ "$TODAY" < "$ON" ]]; }; then
+                ACTION=skip
+              fi
+            fi
+            if [ "$ACTION" != "skip" ] && jq -e --arg period "$PERIOD" 'any(.paused_periods[]?; . == $period)' /tmp/league-status.json >/dev/null; then
+              echo "::notice::$PERIOD is paused; skipping $ACTION."
+              echo "- League paused for $PERIOD; skipped $ACTION" >> "$GITHUB_STEP_SUMMARY"
               ACTION=skip
             fi
           fi
@@ -177,8 +215,8 @@ jobs:
           else
             ENDPOINT="$SITE_URL/api/email"
             case "$ACTION" in
-              monthly_availability) EMAIL_ACTION=send_availability_check ;;
-              final_availability) EMAIL_ACTION=send_final_reminder ;;
+              opt_in_invitation) EMAIL_ACTION=send_opt_in_invitation ;;
+              opt_in_reminder) EMAIL_ACTION=send_opt_in_reminder ;;
               mid_month_reminder) EMAIL_ACTION=send_midmonth_reminders ;;
               *) echo "::error::Unknown action $ACTION"; exit 1 ;;
             esac

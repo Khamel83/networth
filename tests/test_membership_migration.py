@@ -138,6 +138,16 @@ def test_organizer_records_and_rejects(psql):
     assert 'dates changed since' in psql(f"SELECT reject_membership_payment(({last}), 'org')", ok=False)
 
 
+def test_participation_closes_when_pairings_exist(psql):
+    call = "SELECT set_participation(%s, 'January 2027', %s, 'email')"
+    assert psql(call % (pid(1), 'true')) == 't'
+    assert psql(call % (pid(1), 'false')) == 't'
+    assert psql('SELECT opted_in, count(*) FROM match_participation GROUP BY 1') == 'f|1'
+    psql(f"INSERT INTO match_assignments (player1_id, player2_id, period_label) VALUES ({pid(3)}, {pid(5)}, 'January 2027')")
+    assert psql(call % (pid(1), 'true')) == 'f'
+    assert psql('SELECT opted_in, count(*) FROM match_participation GROUP BY 1') == 'f|1'
+
+
 def test_new_season_resets_totals_and_keeps_history(psql):
     totals = "SELECT name, total_games, matches_played FROM players WHERE name IN ('ann','bea') ORDER BY 1"
 

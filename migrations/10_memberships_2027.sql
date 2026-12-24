@@ -310,6 +310,25 @@ BEGIN
 END;
 $$;
 
+-- Save one member's answer for one month. Returns false, and changes nothing,
+-- once that month's pairings exist.
+CREATE OR REPLACE FUNCTION public.set_participation(
+    p_player_id UUID, p_period TEXT, p_opted_in BOOLEAN, p_source TEXT
+) RETURNS BOOLEAN LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM match_assignments WHERE period_label = p_period) THEN
+        RETURN FALSE;
+    END IF;
+    INSERT INTO match_participation (player_id, period_label, opted_in, source)
+    VALUES (p_player_id, p_period, p_opted_in, p_source)
+    ON CONFLICT (player_id, period_label) DO UPDATE SET
+        opted_in = EXCLUDED.opted_in, source = EXCLUDED.source, updated_at = NOW();
+    RETURN TRUE;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.set_participation(UUID, TEXT, BOOLEAN, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.set_participation(UUID, TEXT, BOOLEAN, TEXT) TO service_role;
 REVOKE ALL ON FUNCTION public.season_of(TEXT) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.credit_season(UUID, INTEGER, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.start_season(INTEGER) FROM PUBLIC, anon, authenticated;

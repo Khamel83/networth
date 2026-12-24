@@ -19,7 +19,6 @@ class FakeDB:
         self.empty_insert = set(empty_insert)
         # Hook run before an UPDATE executes, to simulate a concurrent edit
         self.before_update = before_update
-        self.no_reported_paid = False
 
     def __call__(self, name):
         return FakeTable(self, name)
@@ -32,9 +31,6 @@ class FakeTable:
         self.select_error = None
 
     def select(self, columns='*'):
-        if 'reported_paid' in columns and self.db.no_reported_paid:
-            self.select_error = self.db.no_reported_paid if isinstance(self.db.no_reported_paid, str) \
-                else 'HTTP 400: {"code":"42703","message":"column players.reported_paid does not exist"}'
         return self
 
     def update(self, data):
@@ -179,7 +175,6 @@ def test_pairings_include_scores_and_report_lists_unreported():
     status, data = call_admin(db, 'do_GET', path='/api/admin?action=report&period=August%202026')
     assert status == 200, data
     assert data['summary']['unreported'] == 1
-    assert data['unpaid'][0]['name'] == 'Christina'
     assert data['standings'] == []
     assert [p['name'] for p in data['season_standings']] == ['Alik', 'Christina']
 
@@ -246,62 +241,61 @@ def test_empty_insert_result_is_not_a_saved_score():
     assert db.tables['match_assignments'][0]['status'] == 'pending'
 
 
-def test_report_shows_says_paid_and_survives_missing_column():
-    tables = seed()
-    tables['players'][1]['reported_paid'] = True
-    db = FakeDB(tables)
-    status, data = call_admin(db, 'do_GET', path='/api/admin?action=report&period=August%202026')
-    assert status == 200
-    assert data['reported_paid_tracked'] is True
-    assert data['unpaid'][0]['reported_paid'] is True
-    assert data['summary']['unpaid_says_paid'] == 1
-
-    # Before migrations/05_reported_paid.sql is applied the report still loads
-    db.no_reported_paid = True
-    status, data = call_admin(db, 'do_GET', path='/api/admin?action=report&period=August%202026')
-    assert status == 200, data
-    assert data['reported_paid_tracked'] is False
-    assert data['unpaid'][0]['reported_paid'] is None
+PAYMENT = {'id': 'pay1', 'kind': 'new', 'term_start': '2027-01-05', 'term_end': '2028-01-05'}
 
 
-def _join(db, body):
+def _join(db, body, rpc=None):
     import api.join as join
+    rpc = rpc or Mock(return_value=FakeResult(data=[PAYMENT], error=None))
+    _join.rpc = rpc
     with patch('api.supabase_http.table', db), \
+            patch('api.supabase_http.rpc', rpc), \
             patch('api.email_policy.public_transactional_email_enabled', return_value=False):
         return make_handler(join, 'do_POST', body, path='/api/join')
 
 
 JOIN_BODY = {
     'name': 'Rosa Lee', 'email': 'rosa7@example.net', 'phone': '(555) 555-5555', 'password': 'secret1',
-    'membership_tier': 'player', 'avail_weekday_early': True,
+    'membership_tier': 'social_butterfly', 'avail_weekday_early': True, 'reported_paid': True,
 }
 
 
-def test_join_records_reported_paid_checkbox():
+def test_join_starts_the_membership_from_i_paid():
     tables = seed()
-    db = FakeDB(tables)
-    status, data = _join(db, {**JOIN_BODY, 'reported_paid': True})
+    status, data = _join(FakeDB(tables), JOIN_BODY)
     assert status == 200, data
-    rosa = [p for p in tables['players'] if p['email'] == 'rosa7@example.net'][0]
-    assert rosa['reported_paid'] is True
-    assert rosa['reported_paid_at']
+    assert data['membership_active'] is True and data['membership_expires_on'] == '2028-01-05'
+    rosa = tables['players'][-1]
+    assert rosa['membership_tier'] == 'player'      # the old tier from a stale page is ignored
+    name, params = _join.rpc.call_args[0]
+    assert name == 'record_membership_payment'
+    assert params['p_player_id'] == rosa['id'] and params['p_amount'] == 50 and params['p_recorded_by'] is None
 
 
-def test_join_without_checkbox_leaves_reported_paid_unset():
+def test_join_requires_i_paid():
+    for answer in (False, None, 'true'):
+        tables = seed()
+        status, data = _join(FakeDB(tables), {**JOIN_BODY, 'reported_paid': answer})
+        assert status == 400 and 'I paid' in data['error']
+        assert len(tables['players']) == 2
+
+
+def test_join_survives_a_failed_membership_start():
     tables = seed()
-    status, _ = _join(FakeDB(tables), JOIN_BODY)
-    assert status == 200
-    rosa = [p for p in tables['players'] if p['email'] == 'rosa7@example.net'][0]
-    assert rosa['reported_paid'] is False
+    failed = Mock(return_value=FakeResult(data=[], error='HTTP 500: down'))
+    status, data = _join(FakeDB(tables), JOIN_BODY, rpc=failed)
+    assert status == 200 and data['membership_active'] is False
+    assert len(tables['players']) == 3
 
 
 def test_removed_member_can_rejoin():
     tables = seed()
     tables['players'].append({'id': 'r', 'name': 'Rosa Lee', 'email': 'rosa7@example.net',
-                              'is_active': False, 'total_games': 0, 'matches_played': 0})
+                              'is_active': False, 'total_games': 41, 'matches_played': 5})
     status, data = _join(FakeDB(tables), JOIN_BODY)
     assert status == 200, data
     assert tables['players'][-1]['is_active'] is True
+    assert tables['players'][-1]['total_games'] == 41   # history is kept
 
 
 def test_signup_never_reopens_an_admin_account():
@@ -460,25 +454,6 @@ def test_player_cannot_log_future_month_extra_match():
     assert tables['matches'] == []
 
 
-def test_rejoin_clears_old_i_paid_answer():
-    tables = seed()
-    tables['players'].append({'id': 'r', 'name': 'Rosa Lee', 'email': 'rosa7@example.net', 'is_active': False,
-                              'total_games': 0, 'matches_played': 0,
-                              'reported_paid': True, 'reported_paid_at': '2025-01-01T00:00:00Z'})
-    status, _ = _join(FakeDB(tables), JOIN_BODY)
-    assert status == 200
-    assert tables['players'][-1]['reported_paid'] is False
-    assert tables['players'][-1]['reported_paid_at'] is None
-
-
-def test_report_does_not_hide_real_database_errors():
-    db = FakeDB(seed())
-    db.no_reported_paid = 'HTTP 503: service unavailable (reported_paid query)'
-    status, data = call_admin(db, 'do_GET', path='/api/admin?action=report&period=August%202026')
-    assert status == 500
-    assert data['success'] is False
-
-
 def test_dashboard_hides_pairing_once_its_match_is_recorded():
     # Match saved but the pairing close failed: pairing still "pending"
     import api.matches as matches
@@ -560,7 +535,7 @@ def test_monthly_report_requires_cron_secret():
 
 
 def test_monthly_report_never_contacts_provider_when_delivery_disabled():
-    tables = {**seed(), 'email_delivery_log': []}
+    tables = {**seed(), 'email_delivery_log': [], 'memberships': [], 'membership_payments': [], 'match_participation': []}
     status, data, provider = _call_email(
         FakeDB(tables), {'action': 'send_monthly_report', 'period_label': 'August 2026'},
         {'CRON_SECRET': 's3cret', 'EMAIL_DELIVERY_MODE': 'disabled'})
@@ -603,17 +578,19 @@ def test_monthly_report_email_escapes_member_names():
     from api.email import get_monthly_report_email_html
     report = {
         'period': 'August 2026',
-        'summary': {'pairings': 1, 'reported': 0, 'unreported': 1, 'extra_matches': 0,
-                    'active_members': 2, 'unpaid_members': 1},
+        'summary': {'pairings': 1, 'reported': 0, 'unreported': 1, 'extra_matches': 0},
         'pairings': [], 'extra_matches': [],
         'unreported': [{'player1_name': '<script>x</script>', 'player2_name': 'Bea'}],
         'standings': [], 'season_standings': [],
-        'unpaid': [{'name': 'Cy', 'membership_tier': 'player', 'reported_paid': True}],
     }
-    html = get_monthly_report_email_html(report)
+    base = {'review_reason': None, 'days_left': 5, 'expires_on': '2027-02-01', 'status_label': 'Active',
+            'payment_confirmed': True, 'payment_verified': False, 'payment_confirmed_on': '2027-01-05'}
+    membership = {'members': [{**base, 'name': '<b>Cy</b>', 'status': 'active'},
+                              {**base, 'name': 'Dot', 'status': 'expired', 'payment_verified': True}]}
+    html = get_monthly_report_email_html(report, membership)
+    assert '<b>Cy</b>' not in html and '1 active members, 1 expired' in html
     assert '<script>x</script>' not in html
     assert '&lt;script&gt;' in html
-    assert 'Says paid - check Venmo' in html
 
 
 def test_previous_period_label_wraps_year():
@@ -649,7 +626,7 @@ def test_signup_notifies_only_natalie_and_ashley():
     assert ORGANIZER_EMAILS == ('nmcoffen@gmail.com', 'ashleybrooke.kaufman@gmail.com')
     tables = seed()
     with patch('api.email.send_email', return_value={'success': True, 'sent': True}) as send:
-        status, data = _join(FakeDB(tables), {**JOIN_BODY, 'reported_paid': True})
+        status, data = _join(FakeDB(tables), JOIN_BODY)
     assert status == 200, data
     assert data['organizers_notified'] is True
     to, subject, html = send.call_args[0]

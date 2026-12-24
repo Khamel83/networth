@@ -37,6 +37,10 @@
       "dest": "/support.html"
     },
     {
+      "src": "/opt-in",
+      "dest": "/opt-in.html"
+    },
+    {
       "src": "/join",
       "dest": "/join.html"
     },
@@ -61,6 +65,10 @@
     {
       "path": "/api/system?action=watchdog",
       "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/system?action=membership_daily",
+      "schedule": "0 17 * * *"
     }
   ]
 }

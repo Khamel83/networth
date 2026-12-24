@@ -3,18 +3,15 @@ Vercel Serverless Function: Player Profile API
 
 Self-service profile management including:
 - 6-slot availability (weekday/weekend × early/day/late)
-- Sit-out toggle with email confirmation
-- Tier upgrade (Social Butterfly → Player)
 - Favorite players
 - Phone number
 
-Updated for Ashley's Christmas 2025 feedback.
+Membership and monthly opt-in live in api/membership.py.
 Uses password-based auth (no Supabase Auth).
 """
 from http.server import BaseHTTPRequestHandler
 import json
 import os
-from datetime import datetime, date, timedelta
 from urllib.parse import parse_qs, urlparse
 
 # Initialize Sentry for error tracking
@@ -36,25 +33,6 @@ def get_player_by_email(email):
     except Exception:
         pass
     return None
-
-
-def get_next_month_first():
-    """Get the first day of next month"""
-    today = date.today()
-    if today.month == 12:
-        return date(today.year + 1, 1, 1)
-    return date(today.year, today.month + 1, 1)
-
-
-def get_current_month_label():
-    """Get current month label (e.g., 'January 2025')"""
-    return datetime.now().strftime('%B %Y')
-
-
-def get_next_month_label():
-    """Get next month label"""
-    next_month = get_next_month_first()
-    return next_month.strftime('%B %Y')
 
 
 def get_player_matches(player_id):
@@ -114,26 +92,6 @@ def get_player_matches(player_id):
     except Exception as e:
         print(f"Error getting player matches: {e}")
         return []
-
-
-def send_sitout_email(player_email, player_name, period_label):
-    """Send sit-out confirmation email"""
-    try:
-        from api.email import get_sitout_confirmation_email_html, send_email
-        html = get_sitout_confirmation_email_html(player_name, period_label)
-        send_email(player_email, f"You're sitting out {period_label}", html)
-    except Exception as e:
-        print(f"Failed to send sit-out email: {e}")
-
-
-def send_rejoin_email(player_email, player_name, eligible_month):
-    """Send rejoin confirmation email"""
-    try:
-        from api.email import get_rejoin_confirmation_email_html, send_email
-        html = get_rejoin_confirmation_email_html(player_name, eligible_month)
-        send_email(player_email, f"Welcome back! You're in for {eligible_month}", html)
-    except Exception as e:
-        print(f"Failed to send rejoin email: {e}")
 
 
 class handler(BaseHTTPRequestHandler):
@@ -225,9 +183,6 @@ class handler(BaseHTTPRequestHandler):
                 return
 
             player_id = player['id']
-            player_name = player.get('name', '')
-            player_email = player.get('email', '')
-            current_tier = player.get('membership_tier', 'player')
             updates = {}
 
             if action == 'update':
@@ -269,63 +224,6 @@ class handler(BaseHTTPRequestHandler):
                 if 'favorite_players' in data:
                     updates['favorite_players'] = data['favorite_players'] if data['favorite_players'] else None
 
-            elif action == 'pause' or action == 'sit_out':
-                # Sit out - set indefinite pause (no auto-reinstate)
-                # Using a far future date to indicate indefinite pause
-                updates['unavailable_until'] = str(date(2099, 12, 31))
-
-                # Send confirmation email
-                send_sitout_email(player_email, player_name, get_current_month_label())
-
-            elif action == 'unpause' or action == 'rejoin':
-                # Remove pause, become available immediately
-                updates['unavailable_until'] = None
-
-                # Determine eligible month
-                # If before match generation (assume 1st of month), can play this month
-                # Otherwise, next month
-                today = date.today()
-                if today.day <= 5:  # First 5 days of month
-                    eligible_month = get_current_month_label()
-                else:
-                    eligible_month = get_next_month_label()
-
-                # Send confirmation email
-                send_rejoin_email(player_email, player_name, eligible_month)
-
-            elif action == 'upgrade_tier':
-                # Social Butterfly → Player upgrade
-                if current_tier == 'social_butterfly':
-                    updates['membership_tier'] = 'player'
-
-                    # Require availability before completing upgrade
-                    if 'availability' in data:
-                        avail = data['availability']
-                        updates['avail_weekday_early'] = bool(avail.get('weekday_early', False))
-                        updates['avail_weekday_day'] = bool(avail.get('weekday_day', False))
-                        updates['avail_weekday_late'] = bool(avail.get('weekday_late', False))
-                        updates['avail_weekend_early'] = bool(avail.get('weekend_early', False))
-                        updates['avail_weekend_day'] = bool(avail.get('weekend_day', False))
-                        updates['avail_weekend_late'] = bool(avail.get('weekend_late', False))
-                else:
-                    self._send_error(400, "Already a Player tier member")
-                    return
-
-            elif action == 'downgrade_tier':
-                # Player → Social Butterfly downgrade (rare but allowed)
-                if current_tier == 'player':
-                    updates['membership_tier'] = 'social_butterfly'
-                    # Clear availability since they won't be matched
-                    updates['avail_weekday_early'] = False
-                    updates['avail_weekday_day'] = False
-                    updates['avail_weekday_late'] = False
-                    updates['avail_weekend_early'] = False
-                    updates['avail_weekend_day'] = False
-                    updates['avail_weekend_late'] = False
-                else:
-                    self._send_error(400, "Already a Social Butterfly tier member")
-                    return
-
             else:
                 self._send_error(400, f"Unknown action: {action}")
                 return
@@ -354,19 +252,6 @@ class handler(BaseHTTPRequestHandler):
 
     def _format_own_profile(self, p):
         """Format player data for own profile view (full access)"""
-        # Check pause status
-        unavailable_until = p.get('unavailable_until')
-        is_paused = False
-        if unavailable_until:
-            if isinstance(unavailable_until, str):
-                try:
-                    pause_date = date.fromisoformat(unavailable_until.split('T')[0])
-                    is_paused = pause_date > date.today()
-                except ValueError:
-                    is_paused = False
-            else:
-                is_paused = unavailable_until > date.today()
-
         return {
             "id": p.get('id'),
             "name": p.get('name'),
@@ -394,8 +279,6 @@ class handler(BaseHTTPRequestHandler):
                 "afternoon": p.get('available_afternoon', False),
                 "evening": p.get('available_evening', False),
             },
-            "is_paused": is_paused,
-            "unavailable_until": str(unavailable_until) if unavailable_until else None,
             "is_admin": p.get('is_admin', False),
         }
 
