@@ -14,7 +14,7 @@ This system is designed to run without monthly manual intervention.
 Automated schedule (`.github/workflows/biweekly-emails.yml`):
 - Five days before month end @ 9am PT: opt-in invitation to active members
 - Last day @ 9am PT: final reminder to members with no answer
-- 1st @ 9am PT: pair active members who opted in + send match emails (January 2027 only: Dec 30, Jan 3, Jan 4)
+- 1st @ 9am PT: pair active members who opted in + send match emails (January 2027 only: Dec 31, Jan 3, Jan 4)
 - 1st @ 12pm PT: read-only pairing health check
 - 15th @ 9am PT: mid-month pending-match reminder (skips pairs whose score is already recorded)
 

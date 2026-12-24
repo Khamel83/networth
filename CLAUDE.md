@@ -105,7 +105,7 @@ Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to t
 - **Honor system (organizer decision):** a member's own "I paid" starts or extends the term at once, with no approval. `membership_payments` keeps one row per confirmation (`confirmed` = the member said so, `verified` = an organizer checked Venmo, `rejected` = not received; the old dates come back). Always go through the Postgres functions `record_membership_payment` / `reject_membership_payment`
 - Renewal is open from 30 days before the end. Active: 12 months from the current end. Lapsed: 12 months from the payment day
 - **Matches are opt-in by month** (`match_participation`; no row = not playing). Pairings use only members who are active AND opted in, checked when pairings run
-- Month dates live in `api/league_calendar.py` (`cycle_dates`): invitation five days before month end, final reminder on the last day, pairings on the 1st. `SPECIAL_CYCLES` holds one-time dates (January 2027: Dec 30, Jan 3, Jan 4) and each needs its own cron in `biweekly-emails.yml`
+- Month dates live in `api/league_calendar.py` (`cycle_dates`): invitation five days before month end, final reminder on the last day, pairings on the 1st. `SPECIAL_CYCLES` holds one-time dates (January 2027: Dec 31, Jan 3, Jan 4) and each needs its own cron in `biweekly-emails.yml`
 - Standings are annual. `players.total_games` / `matches_played` are the CURRENT season; `start_season(year)` archives them to `season_standings`. A match counts in the year of its month
 - `has_paid`, `reported_paid` and `unavailable_until` are old columns the code no longer reads
 

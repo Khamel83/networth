@@ -285,7 +285,8 @@ def send_renewal_confirmation(player, payment):
     """Tell a member their renewal is recorded. Best-effort: never raises."""
     try:
         from api.membership_emails import renewal_confirmation_message
-        message = renewal_confirmation_message(player, payment['term_end'])
+        message = renewal_confirmation_message(
+            player, payment['term_end'], first=payment.get('kind') == 'new')
         result = send_email(player['email'], message['subject'], message['html'])
         if not result.get('sent') and not result.get('blocked'):
             print(f"Renewal confirmation not sent: {result.get('error')}")

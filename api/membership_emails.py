@@ -90,12 +90,14 @@ def renewal_message(player, stage, expires_on):
                     _page(heading, player.get('name'), body, 'Renew My Membership', f'{SITE}/dashboard'))
 
 
-def renewal_confirmation_message(player, expires_on):
+def renewal_confirmation_message(player, expires_on, first=False):
     body = f"""                <p>Thank you! Your membership is active through <strong>{long_date(expires_on)}</strong>.</p>
                 <p>To play, opt in each month. We'll email you a button before every month starts, or you can use your dashboard.</p>
 %BUTTON%"""
-    return _message(player['email'], "You're renewed! Net Worth Tennis membership",
-                    _page("You're Renewed!", player.get('name'), body, 'Visit Your Dashboard', f'{SITE}/dashboard'))
+    heading, subject = (("You're In!", "You're in! Net Worth Tennis membership") if first
+                        else ("You're Renewed!", "You're renewed! Net Worth Tennis membership"))
+    return _message(player['email'], subject,
+                    _page(heading, player.get('name'), body, 'Visit Your Dashboard', f'{SITE}/dashboard'))
 
 
 # ------------------------------------------------------------------ recipients

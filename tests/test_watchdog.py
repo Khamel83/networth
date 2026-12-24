@@ -222,8 +222,8 @@ def test_daily_membership_job_is_scheduled_and_watched():
     from pathlib import Path
     config = json.loads((Path(__file__).resolve().parents[1] / 'vercel.json').read_text())
     assert {'path': '/api/system?action=membership_daily', 'schedule': '0 17 * * *'} in config['crons']
-    assert not any(a == 'membership_daily' for a, _ in _actions(2026, 12, 30))
-    assert ('membership_daily', '2026-12-30') in _actions(2026, 12, 31)
+    assert not any(a == 'membership_daily' for a, _ in _actions(2026, 12, 31))
+    assert ('membership_daily', '2026-12-31') in _actions(2027, 1, 1)
 
 
 def test_duplicate_accepted_rows_do_not_hide_a_missing_match_email():
@@ -275,7 +275,7 @@ def test_paused_december_expects_no_december_jobs_or_emails_about_it():
 def test_january_2027_is_checked_on_its_own_dates():
     league = lambda *day: {job for job in _actions(*day) if job[0] != 'membership_daily'}
     assert league(2026, 12, 28) == set()
-    assert league(2026, 12, 31) == {('send_opt_in_invitation', 'January 2027')}
+    assert league(2027, 1, 1) == {('send_opt_in_invitation', 'January 2027')}
     assert league(2027, 1, 3) == {('send_opt_in_invitation', 'January 2027')}   # pairings not due yet
     assert ('send_opt_in_reminder', 'January 2027') in league(2027, 1, 4)
     assert ('generate_pairings', 'January 2027') in league(2027, 1, 5)

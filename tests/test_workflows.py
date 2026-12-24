@@ -137,7 +137,7 @@ import pytest
 GATE_NEEDS = ('bash', 'jq', 'date')
 
 
-SPECIAL = {'special_cycles': {'January 2027': {'invite': '2026-12-30', 'final': '2027-01-03', 'pairings': '2027-01-04'}}}
+SPECIAL = {'special_cycles': {'January 2027': {'invite': '2026-12-31', 'final': '2027-01-03', 'pairings': '2027-01-04'}}}
 STATUS = {'success': True, 'delivery_mode': 'live', 'paused_periods': ['December 2026'], **SPECIAL}
 
 
@@ -254,7 +254,7 @@ def test_gate_skips_other_days_without_reading_status(tmp_path, now, schedule):
     ('2027-02-01 09:00', '0 17 1 * *', 'generate_pairings', 'February 2027'),
     ('2027-01-15 09:00', '0 17 15 * *', 'mid_month_reminder', 'January 2027'),
     # The one-time January 2027 dates, on time and delayed
-    ('2026-12-30 09:00', '0 17 30 12 *', 'opt_in_invitation', 'January 2027'),
+    ('2026-12-31 09:00', '0 17 31 12 *', 'opt_in_invitation', 'January 2027'),
     ('2027-01-03 09:00', '0 17 3 1 *', 'opt_in_reminder', 'January 2027'),
     ('2027-01-04 09:00', '0 17 4 1 *', 'generate_pairings', 'January 2027'),
     ('2027-01-05 00:30', '0 17 4 1 *', 'generate_pairings', 'January 2027'),
@@ -275,7 +275,7 @@ def test_gate_runs_each_job_for_the_right_month(tmp_path, now, schedule, action,
     ('2027-01-01 09:00', '0 17 1 * *'),
     ('2027-01-01 12:00', '0 20 1 * *'),
     # and the one-time crons do nothing in later years
-    ('2027-12-30 09:00', '0 17 30 12 *'),
+    ('2027-12-31 09:00', '0 17 31 12 *'),
     ('2028-01-03 09:00', '0 17 3 1 *'),
     ('2028-01-04 09:00', '0 17 4 1 *'),
     ('2028-01-04 12:00', '0 20 4 1 *'),
@@ -339,7 +339,7 @@ def test_run_job_posts_the_gate_period_as_period_label():
     ('2026-11-30 09:00', '0 17 28-31 * *', 'December 2026'),
     ('2026-12-15 09:00', '0 17 15 * *', 'December 2026'),
     ('2026-11-15 09:00', '0 17 15 * *', None),
-    ('2026-12-30 09:00', '0 17 30 12 *', None),
+    ('2026-12-31 09:00', '0 17 31 12 *', None),
     ('2027-01-03 09:00', '0 17 3 1 *', None),
 ])
 def test_site_check_refuses_exactly_what_the_gate_skips(tmp_path, now, schedule, paused):

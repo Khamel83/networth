@@ -346,30 +346,33 @@ GRANT EXECUTE ON FUNCTION public.reject_membership_payment(UUID, TEXT) TO servic
 
 -- ------------------------------------------------------------- existing members
 -- Paid members (marked paid by an organizer, or their own "I paid") get 12 full
--- months from the day they joined. Two groups are flagged with NO dates instead
--- of a guess:
---   * accounts bulk-loaded in one statement (identical created_at): the load
---     time is not a join date;
---   * social-tier members: they are not converted to the new membership.
+-- months from the day they joined. Exceptions (organizer decisions, Dec 23, 2026):
+--   * the accounts bulk-loaded on December 6, 2025 started on January 9, 2026,
+--     the day public signup opened. Any other bulk load (identical created_at)
+--     is flagged for review with no dates;
+--   * social-tier members are not converted. They get no dates and start a
+--     membership when they pay the 2027 price.
 -- Unpaid members get a row without dates. Admin-tier accounts do not play.
 -- ON CONFLICT DO NOTHING: a re-run never overwrites an organizer's correction.
 WITH roster AS (
     SELECT id, membership_tier, COALESCE(has_paid, FALSE) OR COALESCE(reported_paid, FALSE) AS paid,
-           (created_at AT TIME ZONE 'America/Los_Angeles')::DATE AS joined,
+           (created_at AT TIME ZONE 'America/Los_Angeles')::DATE AS created_on,
            COUNT(*) OVER (PARTITION BY created_at) > 1 AS bulk_loaded
     FROM public.players
     WHERE membership_tier IS DISTINCT FROM 'admin'
 ), decided AS (
-    SELECT *, CASE
-        WHEN membership_tier = 'social_butterfly' THEN 'Social member: choose whether to move to the 2027 membership'
-        WHEN paid AND (joined IS NULL OR bulk_loaded) THEN 'Added in a bulk load: real start date unknown'
+    SELECT id, joined, dated, CASE
+        WHEN dated AND joined IS NULL THEN 'Real start date unknown'
     END AS reason
-    FROM roster
+    FROM (SELECT id, paid AND membership_tier IS DISTINCT FROM 'social_butterfly' AS dated,
+                 CASE WHEN NOT bulk_loaded THEN created_on
+                      WHEN created_on = DATE '2025-12-06' THEN DATE '2026-01-09' END AS joined
+          FROM roster) r
 )
 INSERT INTO public.memberships (player_id, start_date, expires_on, needs_review, review_reason)
 SELECT id,
-       CASE WHEN paid AND reason IS NULL THEN joined END,
-       CASE WHEN paid AND reason IS NULL THEN (joined + INTERVAL '12 months')::DATE END,
+       CASE WHEN dated THEN joined END,
+       CASE WHEN dated THEN (joined + INTERVAL '12 months')::DATE END,
        reason IS NOT NULL, reason
 FROM decided
 ON CONFLICT (player_id) DO NOTHING;

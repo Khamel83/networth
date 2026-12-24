@@ -31,7 +31,9 @@ INSERT INTO players (id, name, total_games, matches_played, membership_tier, has
  ('00000000-0000-0000-0000-000000000004','dee',0,0,'social_butterfly',true,false,null,'2026-06-07 20:00+00'),
  ('00000000-0000-0000-0000-000000000005','eve',0,0,'player',false,true,'2026-12-06 20:00+00','2026-12-06 20:00+00'),
  ('00000000-0000-0000-0000-000000000006','adm',0,0,'admin',true,false,null,'2025-12-07 20:00+00'),
- ('00000000-0000-0000-0000-000000000007','fay',0,0,'player',false,false,null,'2026-12-01 20:00+00');
+ ('00000000-0000-0000-0000-000000000007','fay',0,0,'player',false,false,null,'2026-12-01 20:00+00'),
+ ('00000000-0000-0000-0000-000000000008','gia',0,0,'player',true,false,null,'2026-06-01 20:00+00'),
+ ('00000000-0000-0000-0000-000000000009','hal',0,0,'player',true,false,null,'2026-06-01 20:00+00');
 """
 
 
@@ -84,14 +86,16 @@ def test_backfill_dates_flags_and_rerun(psql):
     query = "SELECT p.name, start_date, expires_on, needs_review FROM memberships JOIN players p ON p.id = player_id ORDER BY 1"
     assert psql(query).splitlines() == [
         'ann|2026-01-09|2027-01-09|f',   # Los Angeles date, full 12 months
-        'bea|||t', 'cat|||t',            # identical load time: no guessed date
-        'dee|||t',                       # social: not converted
+        'bea|2026-01-09|2027-01-09|f', 'cat|2026-01-09|2027-01-09|f',   # loaded December 6, 2025
+        'dee|||f',                       # social: joins by paying
         'eve|2026-12-06|2027-12-06|f',   # honor system: her own "I paid" counts
         'fay|||f',                       # never paid
+        'gia|||t', 'hal|||t',            # another bulk load: no guessed date
     ]
     payments = "SELECT p.name, amount, confirmed_on, status, term_end FROM membership_payments JOIN players p ON p.id = player_id ORDER BY 1"
-    expected = ['ann|35||verified|2027-01-09', 'bea|35||verified|', 'cat|35||verified|',
-                'dee|45||verified|', 'eve|35|2026-12-06|confirmed|2027-12-06']
+    expected = ['ann|35||verified|2027-01-09', 'bea|35||verified|2027-01-09', 'cat|35||verified|2027-01-09',
+                'dee|45||verified|', 'eve|35|2026-12-06|confirmed|2027-12-06',
+                'gia|35||verified|', 'hal|35||verified|']
     assert psql(payments).splitlines() == expected
     psql(f"UPDATE memberships SET needs_review = false, start_date = '2026-01-05', expires_on = '2027-01-05' WHERE player_id = {pid(2)}")
     psql(MIGRATION)
@@ -116,8 +120,8 @@ def test_lapsed_member_starts_a_new_term_on_the_payment_date(psql):
 
 
 def test_member_with_unknown_dates_can_renew(psql):
-    assert pay(psql, 3, '2027-01-02') == 'renewed|confirmed|2027-01-02|2028-01-02'
-    assert psql(f"SELECT needs_review FROM memberships WHERE player_id = {pid(3)}") == 'f'
+    assert pay(psql, 8, '2027-01-02') == 'renewed|confirmed|2027-01-02|2028-01-02'
+    assert psql(f"SELECT needs_review FROM memberships WHERE player_id = {pid(8)}") == 'f'
 
 
 def test_social_member_is_only_converted_by_paying(psql):

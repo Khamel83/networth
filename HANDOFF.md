@@ -6,7 +6,7 @@ Production changes on December 23, 2026: only `migrations/09_close_anon_read.sql
 
 Separate local branch `fix/signup-admin-account` waits for the owner's go and should ship first.
 
-Waiting: TODO M-2 to M-6. First deadline: December 27, 9 AM PT, when production sends the old "are you playing?" email. A PR on this repo merges and deploys after a passing review, so open one only when release is approved. Next check: `git log origin/master..feat/2027-memberships`.
+Decided December 23, 2026: see TODO M-4 and M-6. Waiting: TODO M-2, M-3 and M-5. First deadline: December 27, 9 AM PT, when production sends the old "are you playing?" email. A PR on this repo merges and deploys after a passing review, so open one only when release is approved. Next check: `git log origin/master..feat/2027-memberships`.
 
 ## Organizer report recovery — December 3, 2026
 

@@ -18,7 +18,7 @@ on:
     - cron: '0 17 15 * *'
     # One-time dates from SPECIAL_CYCLES in api/league_calendar.py (January
     # 2027). In any other year the gate skips these.
-    - cron: '0 17 30 12 *'
+    - cron: '0 17 31 12 *'
     - cron: '0 17 3 1 *'
     - cron: '0 17 4 1 *'
     - cron: '0 20 4 1 *'
@@ -81,7 +81,7 @@ jobs:
               '0 17 1 * *') ACTION=generate_pairings ;;
               '0 20 1 * *') ACTION=health_check ;;
               '0 17 15 * *') ACTION=mid_month_reminder ;;
-              '0 17 30 12 *') ACTION=opt_in_invitation; SPECIAL=true; PERIOD="$NEXT_MONTH" ;;
+              '0 17 31 12 *') ACTION=opt_in_invitation; SPECIAL=true; PERIOD="$NEXT_MONTH" ;;
               '0 17 3 1 *') ACTION=opt_in_reminder; SPECIAL=true ;;
               '0 17 4 1 *') ACTION=generate_pairings; SPECIAL=true ;;
               '0 20 4 1 *') ACTION=health_check; SPECIAL=true ;;

@@ -3,9 +3,9 @@
 - [x] M-1 Build on branch `feat/2027-memberships` (not pushed, not deployed). Evidence: all test files pass one by one; full January run on a throwaway database with the production structure and recorded mail.
 - [ ] M-2 Owner: hold or replace the old December 27 and 31 emails and the January 1 pairings. Production still runs the old code.
 - [ ] M-3 Owner: go for release (merge deploys to production). Order in [RUNBOOK](RUNBOOK.md#2027-memberships-release-order).
-- [ ] M-4 Ashley: real start date for the 11 members loaded on December 6, 2025; what to do with the 2 social members; announcement date.
+- [x] M-4 Decided December 23, 2026 (owner): the 11 members loaded on December 6, 2025 started January 9, 2026; the 2 social members join at $50; the announcement goes out December 30, so automatic emails start December 31; Ashley and Natalie pay and expire like everyone else.
 - [ ] M-5 Owner: go to release branch `fix/signup-admin-account`, before the 2027 release.
-- [ ] M-6 Owner: decide the follow-up to migration 09 (applied December 23, 2026).
+- [x] M-6 Decided December 23, 2026 (owner): no further action after migration 09.
 - [x] M-7 Support page now describes password login (on the 2027 branch).
 
 ## Organizer report reliability

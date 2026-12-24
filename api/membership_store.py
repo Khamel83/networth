@@ -29,7 +29,9 @@ def load_answers(table, period):
 
 
 def _latest_valid(payments):
-    return next((p for p in payments if p.get('status') != 'rejected'), None)
+    """Latest payment that bought a term. An old social fee (no term) does not count."""
+    return next((p for p in payments if p.get('status') != 'rejected'
+                 and not (p.get('kind') == 'migrated' and not p.get('term_end'))), None)
 
 
 def load_member(table, player_id, today=None):

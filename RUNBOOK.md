@@ -15,7 +15,8 @@ Organizers decided in November 2026 that the league has no December matches and 
 | Dec 1 | December pairings and pairing check | Skipped; **Generate Pairings** on the admin page is refused |
 | Dec 2 | November report to organizers | Sends |
 | Dec 15 | December mid-month reminder | Skipped |
-| Dec 30 | Opt-in invitation for January | Sends (2027 code) |
+| Dec 30 | Organizers' 2027 announcement | Sent by the organizers, not by the site |
+| Dec 31 | Opt-in invitation for January | Sends (2027 code) |
 | Jan 3 | Final opt-in reminder for January | Sends (2027 code) |
 | Jan 4 | January pairings and match emails | Run (2027 code); every reliability check applies |
 | Jan 2 | December report to organizers | Skipped |
@@ -38,8 +39,8 @@ Not released yet. The code is on branch `feat/2027-memberships`.
 2. Apply `migrations/10_memberships_2027.sql` to production. The old code keeps working with it.
 3. Run its backfill part again if new members joined between steps 2 and 4.
 4. Merge. Vercel deploys. Check read-only: `GET /api/email` shows `special_cycles`; the admin page lists members.
-5. Set dates for everyone under **Needs review**.
-6. Watch December 30 (invitation), January 3 (reminder), January 4 (pairings).
+5. Check that **Needs review** is empty.
+6. Watch December 31 (invitation), January 3 (reminder), January 4 (pairings).
 
 If the release date moves, change `SPECIAL_CYCLES` and `RENEWAL_EMAILS_START`, and the one-time crons in `biweekly-emails.yml`.
 

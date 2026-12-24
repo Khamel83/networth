@@ -21,7 +21,7 @@ RENEWAL_WINDOW_DAYS = 30             # how early "Renew" opens; also stops doubl
 EXPIRED_NOTICE_WINDOW_DAYS = 7       # send the "expired" email at most this late
 # No automatic renewal email before this day: the founders' own announcement
 # goes out first (2027 PRD, section 8). It matches the first opt-in invitation.
-RENEWAL_EMAILS_START = date(2026, 12, 30)
+RENEWAL_EMAILS_START = date(2026, 12, 31)
 
 LEAGUE_TZ = ZoneInfo('America/Los_Angeles')
 SITE = 'https://www.networthtennis.com'

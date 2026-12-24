@@ -21,7 +21,7 @@ INVITE_DAYS_BEFORE_MONTH_END = 5
 # Each date here also needs its own cron line in biweekly-emails.yml.
 SPECIAL_CYCLES = {
     'January 2027': {
-        'invite': date(2026, 12, 30),
+        'invite': date(2026, 12, 31),
         'final': date(2027, 1, 3),
         'pairings': date(2027, 1, 4),
     },

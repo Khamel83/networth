@@ -78,7 +78,7 @@ def term(pid, expires, **over):
 # ------------------------------------------------------------ rules + calendar
 def test_january_2027_dates_and_normal_months():
     assert cal.cycle_dates('January 2027') == {
-        'invite': date(2026, 12, 30), 'final': date(2027, 1, 3), 'pairings': date(2027, 1, 4)}
+        'invite': date(2026, 12, 31), 'final': date(2027, 1, 3), 'pairings': date(2027, 1, 4)}
     assert cal.cycle_dates('February 2027') == {
         'invite': date(2027, 1, 26), 'final': date(2027, 1, 31), 'pairings': date(2027, 2, 1)}
     assert cal.cycle_dates('March 2027')['invite'] == date(2027, 2, 23)
@@ -245,6 +245,14 @@ def test_i_paid_twice_changes_nothing_and_sends_nothing():
 def test_member_endpoint_needs_a_session():
     assert call(DB(), None, email=None)[0] == 401
     assert call(DB(), {'action': 'confirm_payment'}, email=None)[0] == 401
+
+
+def test_former_social_member_starts_with_a_payment():
+    old_fee = {'id': 'p', 'player_id': 'amy', 'status': 'verified', 'kind': 'migrated', 'term_end': None, 'amount': 45}
+    db = DB(players=[player('amy', membership_tier='social_butterfly')], memberships=[term('amy', None)],
+            membership_payments=[old_fee])
+    m = call(db)[1]['membership']
+    assert m['status'] == 'pending' and m['can_renew'] is True and m['payment_verified'] is False
 
 
 # ------------------------------------------------------------ emails
