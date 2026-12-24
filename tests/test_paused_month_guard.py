@@ -24,12 +24,15 @@ from api.league_calendar import paused_month_for_league_email  # noqa: E402
     ('send_availability_check', 'November 2026', 'December 2026'),
     ('send_availability_check_paused_only', 'November 2026', 'December 2026'),
     ('send_final_reminder', 'November 2026', 'December 2026'),
-    ('send_availability_check', 'December 2026', None),
+    ('send_availability_check', 'December 2026', 'January 2027'),
+    ('send_final_reminder', 'December 2026', 'January 2027'),
+    ('send_availability_check', 'January 2027', None),
     ('send_final_reminder', 'October 2026', None),
     # Mid-month reminders are about the current month.
     ('send_midmonth_reminders', 'December 2026', 'December 2026'),
     ('send_midmonth_reminders', 'November 2026', None),
-    ('send_midmonth_reminders', 'January 2027', None),
+    ('send_midmonth_reminders', 'January 2027', 'January 2027'),
+    ('send_midmonth_reminders', 'February 2027', None),
     # Other actions are not league emails about a month.
     ('send_monthly_report', 'December 2026', None),
     ('check_recent_send', 'December 2026', None),
@@ -93,6 +96,8 @@ def _run(payload):
     ('send_availability_check_paused_only', 'November 2026', 'December 2026'),
     ('send_final_reminder', 'November 2026', 'December 2026'),
     ('send_midmonth_reminders', 'December 2026', 'December 2026'),
+    ('send_availability_check', 'December 2026', 'January 2027'),
+    ('send_final_reminder', 'December 2026', 'January 2027'),
 ])
 def test_paused_month_league_email_sends_nothing(action, period, paused):
     instance, start_run = _run({'action': action, 'period_label': period})
@@ -110,13 +115,13 @@ def test_paused_month_league_email_sends_nothing(action, period, paused):
 def test_unpaused_month_still_starts_the_run():
     from api.email import handler  # noqa: F401  (import before patching)
 
-    instance = _post({'action': 'send_availability_check', 'period_label': 'December 2026'})
+    instance = _post({'action': 'send_availability_check', 'period_label': 'January 2027'})
     with patch.dict(os.environ, {'CRON_SECRET': 'test-cron-secret'}):
         with patch('api.email.try_start_run', return_value=(None, 'stop here')) as start_run:
             instance.do_POST()
 
     start_run.assert_called_once_with(
-        'send_availability_check', 'December 2026', {'source': 'api/email'},
+        'send_availability_check', 'January 2027', {'source': 'api/email'},
     )
     status, _ = _response(instance)
     assert status == 409

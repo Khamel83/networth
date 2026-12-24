@@ -135,8 +135,8 @@ def test_expected_jobs_windows():
     assert names(datetime(2026, 2, 28).date()) == {'send_availability_check'}
     assert names(datetime(2026, 10, 12).date()) == set()
     # January looks back to December of the previous year
-    jan = {(a, p) for a, p, _ in expected_jobs(datetime(2027, 1, 4).date())}
-    assert ('send_final_reminder', 'December 2026') in jan
+    jan = {(a, p) for a, p, _ in expected_jobs(datetime(2028, 1, 4).date())}
+    assert ('send_final_reminder', 'December 2027') in jan
 
 
 def test_database_error_is_a_problem_not_silence():
@@ -278,13 +278,13 @@ def test_paused_december_expects_no_december_jobs_or_emails_about_it():
     assert _actions(2026, 12, 16) == set()
 
 
-def test_january_restart_stays_fully_checked():
-    assert ('send_availability_check', 'December 2026') in _actions(2026, 12, 28)
-    jan2 = _actions(2027, 1, 2)
-    assert ('generate_pairings', 'January 2027') in jan2
-    assert ('send_final_reminder', 'December 2026') in jan2
-    assert ('send_availability_check', 'December 2026') in jan2
-    assert ('send_monthly_report', 'December 2026') not in _actions(2027, 1, 3)
+def test_held_january_expects_nothing_and_february_is_fully_checked():
+    assert _actions(2026, 12, 28) == set()
+    assert _actions(2027, 1, 2) == set()
+    feb2 = _actions(2027, 2, 2)
+    assert ('generate_pairings', 'February 2027') in feb2
+    assert ('send_final_reminder', 'January 2027') in feb2
+    assert ('send_availability_check', 'January 2027') in feb2
 
 
 def test_other_months_are_not_paused():
@@ -305,12 +305,12 @@ def test_watchdog_flags_pairings_in_paused_month():
     assert any('is paused' in p for p in problems)
 
 
-def test_watchdog_still_alarms_if_january_has_no_pairings():
-    problems, _ = run_watchdog(fake({}), now=datetime(2027, 1, 10, 16, tzinfo=timezone.utc))
-    assert any('no January 2027 pairings' in p for p in problems)
+def test_watchdog_still_alarms_if_february_has_no_pairings():
+    problems, _ = run_watchdog(fake({}), now=datetime(2027, 2, 10, 16, tzinfo=timezone.utc))
+    assert any('no February 2027 pairings' in p for p in problems)
 
 
-RECOVERY_NOW = datetime(2027, 2, 3, 16, tzinfo=timezone.utc)
+RECOVERY_NOW = datetime(2027, 3, 3, 16, tzinfo=timezone.utc)
 
 
 def test_watchdog_recovers_missed_report_and_checks_both_receipts():
@@ -337,21 +337,21 @@ def test_watchdog_recovers_missed_report_and_checks_both_receipts():
             assert status == 200
             assert not any('report to Natalie + Ashley' in problem for problem in data['problems'])
             if minute == 0:
-                assert data['summary']['monthly_report_recovery_period'] == 'January 2027'
-    submit.assert_called_once_with('January 2027')
+                assert data['summary']['monthly_report_recovery_period'] == 'February 2027'
+    submit.assert_called_once_with('February 2027')
     provider.assert_called_once()
     assert len(provider.call_args.args[0]) == 2
 
 
 def test_watchdog_leaves_partial_or_unconfirmed_report_for_review():
-    report_rows = accepted_report('January 2027')
+    report_rows = accepted_report('February 2027')
     report_rows[1]['provider_id'] = None
     submit = Mock()
     db = {'automation_runs': [], 'email_delivery_log': report_rows}
     with patch.dict(os.environ, {'EMAIL_DELIVERY_MODE': 'live'}):
         assert recover_missing_monthly_report(fake(db), RECOVERY_NOW, submit) is None
     db['automation_runs'].append({
-        'action': 'send_monthly_report', 'period_label': 'January 2027',
+        'action': 'send_monthly_report', 'period_label': 'February 2027',
         'status': 'succeeded', 'started_at': RECOVERY_NOW.isoformat(),
     })
     _, data, _ = _call(db, now=RECOVERY_NOW, submit=submit)
