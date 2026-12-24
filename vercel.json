@@ -29,6 +29,10 @@
       "dest": "/privacy.html"
     },
     {
+      "src": "/draft-2027",
+      "dest": "/draft-2027.html"
+    },
+    {
       "src": "/rules",
       "dest": "/rules.html"
     },
