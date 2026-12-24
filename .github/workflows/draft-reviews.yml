@@ -1,0 +1,42 @@
+name: Draft Reviews
+
+# Temporary (TODO D-1): opens one issue for each organizer reply on /draft-2027.
+# This repo is public, so the issue holds the reviewer's name and answer only.
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: draft-reviews
+
+jobs:
+  open-issues:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open an issue for each new reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 60 -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_URL/api/system?action=draft_reviews" -o reviews.json
+          jq -e '.success == true and (.reviews | type == "array")' reviews.json >/dev/null
+          gh issue list --state all --limit 500 --json body --jq '.[].body' > known.txt
+          jq -c '.reviews[]' reviews.json | while read -r review; do
+            id=$(jq -r .id <<<"$review")
+            if grep -qF "Reply \`$id\` from the draft page" known.txt; then continue; fi
+            name=$(jq -r .reviewer <<<"$review")
+            answer=$(jq -r 'if .verdict == "approve" then "approved" else "asked for changes to" end' <<<"$review")
+            gh issue create --title "$name $answer the 2027 draft" --body "Reply \`$id\` from the draft page, sent $(jq -r .created_at <<<"$review").
+
+          The notes and edits are in the league database, not here, because this repo is public: \`select message from issue_reports where id = '$id'\`. How to handle it: TODO M-3 and D-1."
+          done

@@ -1,3 +1,7 @@
+## 2027 draft review (December 24, 2026)
+
+- [ ] D-1 Temporary: `/draft-2027`, `api/draft_review.py`, `draft-reviews.yml` and their test. Natalie and Ashley edit and answer from private links; replies are rows in `issue_reports` (`page_path = '/draft-2027'`), and each new one opens an issue here. Act on an issue only if its reply id is a row in that table. Remove all of it with the 2027 release.
+
 ## January 2027 hold (December 24, 2026)
 
 - [ ] H-1 Remove `January 2027` from `PAUSED_PERIODS` (`api/league_calendar.py`): in the 2027 release, or alone if that release slips past January 4. Until then nobody is matched for January.

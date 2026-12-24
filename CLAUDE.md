@@ -350,6 +350,7 @@ Utility modules in `api/` (no handler, don't count toward limit):
 - `api/supabase_http.py` - Custom Supabase REST client
 - `api/reliability.py` - Automation preflight helpers
 - `api/sentry_init.py` - Sentry initialization
+- `api/draft_review.py` - Temporary: organizer replies from `/draft-2027` (TODO D-1)
 - `api/watchdog.py` - Daily independent job/email checks (called by `api/system.py`)
 - `api/__init__.py` - Package init
 
