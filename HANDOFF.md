@@ -4,9 +4,9 @@ Done: branch `feat/2027-memberships`, worktree `.worktrees/2027-memberships`, lo
 
 Production changes on December 23, 2026: only `migrations/09_close_anon_read.sql`. The public database role now reads 0 rows in the member tables, and the live site still lists its players. Migration 10 is not applied.
 
-Separate local branch `fix/signup-admin-account` waits for the owner's go and should ship first.
+Merged December 24, 2026: PR #101 (signup never reopens an admin account) and PR #102 (January 2027 held).
 
-Decided December 23, 2026: see TODO M-4 and M-6. Waiting: TODO M-2, M-3 and M-5. First deadline: December 27, 9 AM PT, when production sends the old "are you playing?" email. A PR on this repo merges and deploys after a passing review, so open one only when release is approved. Next check: `git log origin/master..feat/2027-memberships`.
+Decisions: TODO M-4 and M-6. Waiting: Ashley's approval of the [draft page](https://reports.khamel.com/networth/2027-draft-for-approval/) (TODO M-3), needed by the evening of December 29. Do not push this branch or open its PR before that: a passing review merges and deploys. The branch removes the January hold.
 
 ## Organizer report recovery — December 3, 2026
 

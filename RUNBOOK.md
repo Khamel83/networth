@@ -21,6 +21,8 @@ Organizers decided in November 2026 that the league has no December matches and 
 | Jan 4 | January pairings and match emails | Run (2027 code); every reliability check applies |
 | Jan 2 | December report to organizers | Skipped |
 
+Until the 2027 code is released, the live site holds January 2027 (owner, December 24, 2026): no emails about January and no January pairings. The release removes that hold.
+
 The code sends no announcement. Organizers tell members about the pause themselves.
 
 Two checks hold the pause. The scheduled workflow skips the job, and it fails rather than runs if the site's paused list is missing. If a run reaches the site anyway, `POST /api/email` answers `outcome: paused` and sends nothing for availability emails about a paused month or a mid-month reminder in one, including a `reconcile_email_delivery` that would resend one of them.
@@ -39,7 +41,7 @@ Not released yet. The code is on branch `feat/2027-memberships`.
 2. Apply `migrations/10_memberships_2027.sql` to production. The old code keeps working with it.
 3. Run its backfill part again if new members joined between steps 2 and 4.
 4. Merge. Vercel deploys. Check read-only: `GET /api/email` shows `special_cycles`; the admin page lists members.
-5. Check that **Needs review** is empty.
+5. Check **Needs review**: it lists only members who have not paid, such as the two former social members.
 6. Watch December 31 (invitation), January 3 (reminder), January 4 (pairings).
 
 If the release date moves, change `SPECIAL_CYCLES` and `RENEWAL_EMAILS_START`, and the one-time crons in `biweekly-emails.yml`.
