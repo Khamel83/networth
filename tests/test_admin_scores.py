@@ -304,6 +304,16 @@ def test_removed_member_can_rejoin():
     assert tables['players'][-1]['is_active'] is True
 
 
+def test_signup_never_reopens_an_admin_account():
+    tables = seed()
+    tables['players'].append({'id': 'r', 'name': 'Old Admin', 'email': 'rosa7@example.net', 'password_hash': 'old',
+                              'is_active': False, 'is_admin': True, 'total_games': 0, 'matches_played': 0})
+    status, _ = _join(FakeDB(tables), JOIN_BODY)
+    assert status == 400
+    assert tables['players'][-1]['is_active'] is False
+    assert tables['players'][-1]['password_hash'] == 'old'
+
+
 def test_admin_rejects_assignment_for_other_players():
     tables = seed()
     tables['players'].append({'id': 'z', 'name': 'Zoe', 'email': 'z@example.net', 'total_games': 0,
