@@ -174,7 +174,7 @@ def test_reconcile_of_paused_month_league_email_sends_nothing(field, email_actio
 
 
 @pytest.mark.parametrize('email_action,period', [
-    ('send_availability_check', 'December 2026'),
+    ('send_availability_check', 'January 2027'),
     ('send_final_reminder', 'October 2026'),
     ('send_midmonth_reminders', 'November 2026'),
     ('send_monthly_report', 'December 2026'),

@@ -5,6 +5,8 @@ All tests are mocked — no real DB calls.
 from datetime import date, timedelta
 from unittest.mock import patch
 
+import pytest
+
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 

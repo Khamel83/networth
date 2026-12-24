@@ -165,7 +165,7 @@ def _run_gate(tmp_path, now, schedule, status_body=None, status_code=200,
     body = tmp_path / 'status.json'
     body.write_text(json.dumps(
         status_body if status_body is not None
-        else {'success': True, 'delivery_mode': 'live', 'paused_periods': ['December 2026']}
+        else {'success': True, 'delivery_mode': 'live', 'paused_periods': ['December 2026', 'January 2027']}
     ))
     # Freeze "now" unless the caller already passes an explicit date.
     _write_exe(shims / 'date', f'''#!/usr/bin/env bash
