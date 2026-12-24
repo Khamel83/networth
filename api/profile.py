@@ -168,17 +168,6 @@ class handler(BaseHTTPRequestHandler):
             player = get_player_by_email(email)
 
             if not player:
-                # If not found by email, try by player_id from request (for email change scenarios)
-                player_id = data.get('player_id')
-                if player_id:
-                    result = table('players').select('*').eq('id', player_id).single().execute()
-                    if result.error:
-                        self._send_error(500, f"Failed to fetch player by ID: {result.error}")
-                        return
-                    if result.data:
-                        player = result.data[0] if isinstance(result.data, list) else result.data
-
-            if not player:
                 self._send_error(404, "Player profile not found")
                 return
 
