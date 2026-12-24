@@ -1,3 +1,7 @@
+## January 2027 hold (December 24, 2026)
+
+- [ ] H-1 Remove `January 2027` from `PAUSED_PERIODS` (`api/league_calendar.py`): in the 2027 release, or alone if that release slips past January 4. Until then nobody is matched for January.
+
 ## Organizer report reliability
 
 - [x] Roll out the independent watchdog recovery for missed reports and verify the live deployment. The November 2026 report stays excluded from automatic recovery. Source merged in https://github.com/Khamel83/networth/pull/79 (merge `872b44d`). Evidence read December 17, 2026: the Vercel commit status for `872b44d` is `success` (December 3, 2026, 9:27 AM PT), and a read-only `GET https://www.networthtennis.com/api/email` returned `delivery_mode: live` and `paused_periods: ["December 2026"]`.

@@ -165,7 +165,7 @@ def _run_gate(tmp_path, now, schedule, status_body=None, status_code=200,
     body = tmp_path / 'status.json'
     body.write_text(json.dumps(
         status_body if status_body is not None
-        else {'success': True, 'delivery_mode': 'live', 'paused_periods': ['December 2026']}
+        else {'success': True, 'delivery_mode': 'live', 'paused_periods': ['December 2026', 'January 2027']}
     ))
     # Freeze "now" unless the caller already passes an explicit date.
     _write_exe(shims / 'date', f'''#!/usr/bin/env bash
@@ -231,6 +231,20 @@ def test_gate_skips_every_league_job_about_paused_december(tmp_path, now, schedu
     assert '/api/email' in calls
 
 
+@pytest.mark.parametrize('now, schedule', [
+    ('2026-12-27 09:00', '0 17 27 * *'),
+    ('2026-12-31 09:00', '0 17 28-31 * *'),
+    ('2027-01-01 09:00', '0 17 1 * *'),
+    ('2027-01-01 12:00', '0 20 1 * *'),
+    ('2027-01-15 09:00', '0 17 15 * *'),
+])
+def test_gate_holds_january_2027(tmp_path, now, schedule):
+    result, outputs, summary, _ = _run_gate(tmp_path, now, schedule)
+    assert result.returncode == 0, result.stderr
+    assert outputs['action'] == 'skip'
+    assert 'League paused for January 2027' in summary
+
+
 @pytest.mark.parametrize('now', ['2026-11-28 09:00', '2026-11-29 09:00'])
 def test_gate_skips_days_before_the_last_day_without_reading_status(tmp_path, now):
     result, outputs, _, calls = _run_gate(tmp_path, now, '0 17 28-31 * *')
@@ -240,9 +254,9 @@ def test_gate_skips_days_before_the_last_day_without_reading_status(tmp_path, no
 
 
 @pytest.mark.parametrize('now, schedule, action, period', [
-    ('2026-12-27 09:00', '0 17 27 * *', 'monthly_availability', 'December 2026'),
-    ('2026-12-31 09:00', '0 17 28-31 * *', 'final_availability', 'December 2026'),
-    ('2027-01-01 09:00', '0 17 1 * *', 'generate_pairings', 'January 2027'),
+    ('2027-01-27 09:00', '0 17 27 * *', 'monthly_availability', 'January 2027'),
+    ('2027-01-31 09:00', '0 17 28-31 * *', 'final_availability', 'January 2027'),
+    ('2027-02-01 09:00', '0 17 1 * *', 'generate_pairings', 'February 2027'),
     ('2026-10-27 09:00', '0 17 27 * *', 'monthly_availability', 'October 2026'),
 ])
 def test_gate_runs_jobs_outside_the_pause(tmp_path, now, schedule, action, period):
@@ -282,8 +296,9 @@ def test_run_job_posts_the_gate_period_as_period_label():
     ('2026-11-30 09:00', '0 17 28-31 * *', 'December 2026'),
     ('2026-12-15 09:00', '0 17 15 * *', 'December 2026'),
     ('2026-11-15 09:00', '0 17 15 * *', None),
-    ('2026-12-27 09:00', '0 17 27 * *', None),
-    ('2026-12-31 09:00', '0 17 28-31 * *', None),
+    ('2026-12-27 09:00', '0 17 27 * *', 'January 2027'),
+    ('2026-12-31 09:00', '0 17 28-31 * *', 'January 2027'),
+    ('2027-01-27 09:00', '0 17 27 * *', None),
 ])
 def test_site_check_refuses_exactly_what_the_gate_skips(tmp_path, now, schedule, paused):
     """Let the gate through with an empty pause list, then build the body the

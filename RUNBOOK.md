@@ -15,9 +15,11 @@ Organizers decided in November 2026 that the league has no December matches and 
 | Dec 1 | December pairings and pairing check | Skipped; **Generate Pairings** on the admin page is refused |
 | Dec 2 | November report to organizers | Sends |
 | Dec 15 | December mid-month reminder | Skipped |
-| Dec 27 and Dec 31 | Availability emails about January | Send |
-| Jan 1 | January pairings and match emails | Run as usual; every reliability check applies |
+| Dec 27 and Dec 31 | Availability emails about January | Held |
+| Jan 1 and Jan 15 | January pairings, match emails, mid-month reminder | Held; **Generate Pairings** is refused |
 | Jan 2 | December report to organizers | Skipped |
+
+**January 2027 is held** (owner, December 24, 2026): the organizers are replacing the old schedule with a new one, with pairings on January 4, and nothing goes out before they approve it. The 2027 release removes the hold. If that release slips, remove `January 2027` from `PAUSED_PERIODS`, or January has no matches.
 
 The code sends no announcement. Organizers tell members about the pause themselves.
 

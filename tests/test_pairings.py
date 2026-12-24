@@ -5,6 +5,8 @@ All tests are mocked — no real DB calls.
 from datetime import date, timedelta
 from unittest.mock import patch
 
+import pytest
+
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -438,15 +440,16 @@ def _post_pairings(body):
     return instance.send_response.call_args[0][0], json.loads(instance.wfile.getvalue()), start_run
 
 
-def test_paused_month_refuses_generation_before_any_run_starts():
-    status, payload, start_run = _post_pairings({'period_label': 'December 2026'})
+@pytest.mark.parametrize('period', ['December 2026', 'January 2027'])
+def test_paused_month_refuses_generation_before_any_run_starts(period):
+    status, payload, start_run = _post_pairings({'period_label': period})
     assert status == 409
     assert 'paused' in payload['error']
     start_run.assert_not_called()
 
 
 def test_unpaused_month_still_reaches_generation():
-    status, _, start_run = _post_pairings({'period_label': 'January 2027'})
+    status, _, start_run = _post_pairings({'period_label': 'February 2027'})
     assert status == 409
     start_run.assert_called_once()
 
