@@ -2,11 +2,15 @@
 
 - [x] M-1 Build on branch `feat/2027-memberships` (not pushed, not deployed). Evidence: all test files pass one by one; full January run on a throwaway database with the production structure and recorded mail.
 - [x] M-2 January 2027 held on the live site: PR #102, merged December 24, 2026. The old December 27 and 31 emails and the January 1 pairings do not run. This branch removes the hold (H-1).
-- [ ] M-3 Release after Ashley approves the [draft page](https://reports.khamel.com/networth/2027-draft-for-approval/). Owner said yes to the release on December 24, 2026, on that condition. Needed by the evening of December 29. If it slips past January 4, move the dates or remove the hold on `master`. Order in [RUNBOOK](RUNBOOK.md#2027-memberships-release-order).
+- [ ] M-3 Release after Ashley or Natalie approves on `/draft-2027` (D-1). Owner said yes to the release on December 24, 2026, on that condition. Needed by the evening of December 29. If it slips past January 4, move the dates or remove the hold on `master`. Order in [RUNBOOK](RUNBOOK.md#2027-memberships-release-order).
 - [x] M-4 Decided December 23, 2026 (owner): the 11 members loaded on December 6, 2025 started January 9, 2026; the 2 social members join at $50; the announcement goes out December 30, so automatic emails start December 31; Ashley and Natalie pay and expire like everyone else.
 - [x] M-5 Signup fix released: PR #101, merged December 24, 2026.
 - [x] M-6 Decided December 23, 2026 (owner): no further action after migration 09.
 - [x] M-7 Support page now describes password login (on the 2027 branch).
+
+## 2027 draft review (December 24, 2026)
+
+- [ ] D-1 Temporary: `/draft-2027`, `api/draft_review.py`, `draft-reviews.yml` and their test. Natalie and Ashley edit and answer from private links; replies are rows in `issue_reports` (`page_path = '/draft-2027'`), and each new one opens an issue here. Act on an issue only if its reply id is a row in that table. Remove all of it with the 2027 release.
 
 ## Organizer report reliability
 
