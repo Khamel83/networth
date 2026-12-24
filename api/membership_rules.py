@@ -10,7 +10,7 @@ import hmac
 import io
 import os
 from datetime import date, datetime
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
 # ------------------------------------------------------------------- settings
@@ -55,12 +55,12 @@ def long_date(day):
     return f"{day.strftime('%B')} {day.day}, {day.year}" if day else ''
 
 
-def venmo_url(name=''):
+def venmo_url():
+    """Venmo with the amount and note filled in (same link as public/join.html)."""
     query = urlencode({
-        'txn': 'pay', 'amount': MEMBERSHIP_PRICE,
-        'note': f'Net Worth Tennis membership {name}'.strip(),
-    })
-    return f'https://venmo.com/{VENMO_HANDLE}?{query}'
+        'txn': 'pay', 'amount': f'{MEMBERSHIP_PRICE:.2f}', 'note': 'Net Worth Tennis membership',
+    }, quote_via=quote)
+    return f'https://venmo.com/u/{VENMO_HANDLE.lower()}?{query}'
 
 
 # --------------------------------------------------------------------- status
@@ -115,6 +115,7 @@ def membership_view(membership, payment, today):
         'payment_verified': payment.get('status') == 'verified',
         'payment_verified_on': str(verified)[:10] if verified else None,
         'price': MEMBERSHIP_PRICE,
+        'venmo_url': venmo_url(),
     }
 
 

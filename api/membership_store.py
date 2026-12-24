@@ -150,7 +150,8 @@ def build_membership_report(table, today=None):
             'payment_confirmed': bool(view['payment_confirmed_on']),
             'opted_in_now': now_in.get(p['id'], False),
             'opted_in_next': next_in.get(p['id'], False),
-            'season_rank': p.get('rank') if p.get('membership_tier') == 'player' else None,
+            # No standing until the first game of the season is won
+            'season_rank': p.get('rank') if p.get('membership_tier') == 'player' and p.get('total_games') else None,
             'season_games': p.get('total_games') or 0,
             'payments': history.get(p['id'], []),
         })
