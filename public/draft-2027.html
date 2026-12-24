@@ -574,7 +574,11 @@
                 changed();
                 fit(frame);
             });
-            box.addEventListener('toggle', () => fit(frame));
+            box.addEventListener('toggle', () => {
+                fit(frame);
+                // The first read of a closed email has no line breaks, so read it again once it shows
+                if (box.open && body.innerHTML === first.body) item.text = first.text = body.innerText;
+            });
             items.push(item);
             fit(frame);
             refresh();
@@ -622,5 +626,6 @@
         buttons.forEach(button => button.addEventListener('click', () => send(button.dataset.verdict)));
         if (!key) result.textContent = 'To send an answer, open the full link you were sent.';
     </script>
+    <script src="/js/report-issue.js"></script>
 </body>
 </html>
