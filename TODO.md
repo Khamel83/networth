@@ -6,7 +6,7 @@
 - [ ] M-4 Ashley: real start date for the 11 members loaded on December 6, 2025; what to do with the 2 social members; announcement date.
 - [ ] M-5 Owner: go to release branch `fix/signup-admin-account`, before the 2027 release.
 - [ ] M-6 Owner: decide the follow-up to migration 09 (applied December 23, 2026).
-- [ ] M-7 The support page still says login uses a magic link. Login uses a password.
+- [x] M-7 Support page now describes password login (on the 2027 branch).
 
 ## Organizer report reliability
 
