@@ -7,7 +7,7 @@ This context defines the language and invariants for assigning monthly matches i
 ## Pairing rules
 
 **Eligible player**:
-A currently active Player who is participating in the monthly ladder and is available for assignment.
+A member whose membership is active and who opted in to the month, checked when pairings run.
 _Avoid_: roster member, user, account
 
 **Hard exclusion**:
@@ -79,6 +79,6 @@ _Avoid_: skipped player, exception player
 - **Pending verification**: Verify atomic score corrections work end-to-end via the DB function.
 <!-- janitor:end:recent -->
 
-## Rolling annual memberships declined — November 25, 2026
+## 2027 memberships — December 23, 2026
 
-Decision: the owner (Omar) answered "No" to the rolling annual memberships proposal on November 25, 2026. The proposal `docs/proposals/rolling-memberships.md` is declined and kept as parked, not deleted. Nothing is built, and no member data is kept in this public repo.
+Decision: the owner asked to build Ashley's 2027 requirements in a worktree. This replaces the November 25 "No". Ashley may still change the document. Ashley's update made payment an honor system: the member's "I paid" activates the membership, and organizers check Venmo afterwards. Built, not released. See [handoff](HANDOFF.md).

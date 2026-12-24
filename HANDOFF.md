@@ -1,3 +1,13 @@
+## 2027 memberships built, not released — December 23, 2026
+
+Done: branch `feat/2027-memberships`, worktree `.worktrees/2027-memberships`, local commits only. It has $50 rolling memberships, "I paid" renewals, monthly opt-in, renewal emails, annual standings, admin tools and the CSV report. Checked: every test file passes; the December 30 to February 2 flow ran on a throwaway database built from the production structure, with mail recorded and not sent; pages checked in Chrome. No email was sent, no workflow was run, nothing was pushed.
+
+Production changes on December 23, 2026: only `migrations/09_close_anon_read.sql`. The public database role now reads 0 rows in the member tables, and the live site still lists its players. Migration 10 is not applied.
+
+Separate local branch `fix/signup-admin-account` waits for the owner's go and should ship first.
+
+Waiting: TODO M-2 to M-6. First deadline: December 27, 9 AM PT, when production sends the old "are you playing?" email. A PR on this repo merges and deploys after a passing review, so open one only when release is approved. Next check: `git log origin/master..feat/2027-memberships`.
+
 ## Organizer report recovery — December 3, 2026
 
 The report workflow runs at 17:17 UTC on the 2nd (9:17 AM PST, 10:17 AM PDT); GitHub schedules ignore a `timezone` key, so it was removed (December 18, 2026). The Vercel watchdog can submit a report on days 3–9 if there is no job or delivery record. Both paths use the same database lock and report endpoint. The watchdog checks that Resend accepted both emails. It leaves partial or uncertain delivery for review. Automatic recovery excludes November 2026 and skips reports for paused months.

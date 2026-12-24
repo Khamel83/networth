@@ -1,6 +1,6 @@
 # Rolling annual memberships
 
-Status: parked, November 2, 2026. Nothing is decided or built. Ashley raised the idea for 2027; the owner will come back to it.
+Status: replaced. On December 23, 2026 the owner asked to build Ashley's 2027 requirements on branch `feat/2027-memberships`. Rules are in `CLAUDE.md` (Memberships). They differ from the notes below: join dates are backdated.
 
 ## The idea
 

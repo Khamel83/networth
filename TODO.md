@@ -1,3 +1,13 @@
+## 2027 memberships (December 23, 2026)
+
+- [x] M-1 Build on branch `feat/2027-memberships` (not pushed, not deployed). Evidence: all test files pass one by one; full January run on a throwaway database with the production structure and recorded mail.
+- [ ] M-2 Owner: hold or replace the old December 27 and 31 emails and the January 1 pairings. Production still runs the old code.
+- [ ] M-3 Owner: go for release (merge deploys to production). Order in [RUNBOOK](RUNBOOK.md#2027-memberships-release-order).
+- [ ] M-4 Ashley: real start date for the 11 members loaded on December 6, 2025; what to do with the 2 social members; announcement date.
+- [ ] M-5 Owner: go to release branch `fix/signup-admin-account`, before the 2027 release.
+- [ ] M-6 Owner: decide the follow-up to migration 09 (applied December 23, 2026).
+- [ ] M-7 The support page still says login uses a magic link. Login uses a password.
+
 ## Organizer report reliability
 
 - [x] Roll out the independent watchdog recovery for missed reports and verify the live deployment. The November 2026 report stays excluded from automatic recovery. Source merged in https://github.com/Khamel83/networth/pull/79 (merge `872b44d`). Evidence read December 17, 2026: the Vercel commit status for `872b44d` is `success` (December 3, 2026, 9:27 AM PT), and a read-only `GET https://www.networthtennis.com/api/email` returned `delivery_mode: live` and `paused_periods: ["December 2026"]`.
@@ -13,7 +23,7 @@
 - [ ] November 27: confirm the scheduled run skips with a notice and sends nothing.
 - [x] Before November 27: merge and deploy the second pause check. The site refuses paused-month league emails and reconciles of them, the gate fails if the paused list is missing, and tests run the real gate script for each pause date. Done: PR [#66](https://github.com/Khamel83/networth/pull/66), merge `7ee5e39`. Evidence read from the GitHub API at about 19:40 UTC on November 25, 2026: Vercel commit status `success` at 19:25:09 UTC ([deployment](https://vercel.com/khamel83s-projects/networth/7xAYxtAyGYyuXcvckALNn5VT4zrS)); all seven `Automated Tests` jobs `success` in [run 45684824483](https://github.com/Khamel83/networth/actions/runs/45684824483) on `7ee5e39`.
 - [ ] After the November 27 scheduled run (17:00 UTC, often hours late): confirm its job summary says "League paused for December 2026; skipped monthly_availability" (the raw gate log shows the notice "December 2026 is paused; skipping monthly_availability.") and that the run-automation job did not run, so no email went out.
-- [ ] January 1, 2027: confirm January pairings and match-email counts match, and that scheduled workflows stayed on. GitHub's 60-day shutoff was the risk the keep-alive now addresses. If the count is odd, confirm Natalie sat out and got the skip email, and that Ashley is next.
+- [ ] January 4, 2027 (January 1 if the 2027 release does not ship): confirm January pairings and match-email counts match, and that scheduled workflows stayed on. GitHub's 60-day shutoff was the risk the keep-alive now addresses. If the count is odd, confirm Natalie sat out and got the skip email, and that Ashley is next.
 - [x] Vault `NETWORTH_CRON_SECRET` holds the production value, read from Vercel and accepted by production (November 2, 2026). Vercel and GitHub values unchanged. The older shared `CRON_SECRET` in `services.env` is not this project's: use the new key.
 
 ## Public repo exposure (November 2, 2026)
@@ -29,7 +39,7 @@
 
 ## Parked
 
-- [x] ~~Rolling annual memberships~~: declined by the owner (Omar, "No") on November 25, 2026. Reason: owner decision. See [the proposal](docs/proposals/rolling-memberships.md), kept as parked, not deleted. Nothing is built.
+- Rolling annual memberships: no longer parked, see "2027 memberships".
 
 ## Join signup follow-up (October 15, 2026)
 
@@ -51,4 +61,4 @@
 ## Owner follow-ups (outside the janitor block)
 
 - [x] Repo stays public; `keep-alive.yml` re-enables schedules every 5 days, and the watchdog emails if GitHub disables them anyway (fix: Actions > Enable workflow)
-- [ ] Yearly: domain renewal, Resend domain check, CSV export of players/matches, reset Paid boxes at renewal
+- [ ] Yearly: domain renewal, Resend domain check, CSV export of players/matches
