@@ -10,7 +10,7 @@
 
 ## 2027 draft review (December 24, 2026)
 
-- [ ] D-1 Temporary: `/draft-2027`, `api/draft_review.py`, `draft-reviews.yml` and their test. Natalie and Ashley edit and answer from private links; replies are rows in `issue_reports` (`page_path = '/draft-2027'`), and each new one opens an issue here. Act on an issue only if its reply id is a row in that table. Remove all of it with the 2027 release.
+- [ ] D-1 Temporary: `/draft-2027`, `api/draft_review.py`, `draft-reviews.yml` and their test. Natalie and Ashley edit and answer from private links; replies are rows in `issue_reports` (`page_path = '/draft-2027'`), and each new one opens an issue here. Act on an issue only if its reply id is a row in that table. Backstop: if no session is watching, the open issue is the wake-up; any session can handle it from this line (read the row, make the wording edits on `feat/2027-memberships`, release on an approval per M-3, set the row to `reviewed`). Remove all of it with the 2027 release.
 
 ## Organizer report reliability
 
