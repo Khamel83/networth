@@ -101,13 +101,18 @@ class handler(BaseHTTPRequestHandler):
 
             rejoined = False
             try:
-                existing = table('players').select('id, is_active').eq('email', email).execute()
+                existing = table('players').select('id, is_active, is_admin').eq('email', email).execute()
 
                 if existing.data and len(existing.data) > 0:
                     existing_player = existing.data[0]
 
                     if existing_player.get('is_active'):
                         self._send_error(400, "This email is already registered. Try logging in instead!")
+                        return
+                    # This form is public and sets a new password, so it must
+                    # never reopen an account that has admin access.
+                    if existing_player.get('is_admin'):
+                        self._send_error(400, "This email can't be used to sign up. Please contact the organizers.")
                         return
 
                     rejoined = True
