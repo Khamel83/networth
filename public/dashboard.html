@@ -239,15 +239,8 @@
 
         .btn-venmo:hover { background: #0059a8; }
 
-        .paid-check {
-            display: flex;
-            gap: 0.6rem;
-            align-items: flex-start;
-            margin: 1rem 0;
-            line-height: 1.4;
-        }
-
-        .paid-check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #0068c4; }
+        .renew-step .btn-status-toggle, .renew-step .status-help { margin-top: 0.75rem; }
+        #renew-again a { color: var(--text-white); }
 
         /* Stats Row */
         .stats-row {
@@ -971,14 +964,11 @@
                     <span class="status-badge neutral" id="membership-badge"></span>
                 </div>
                 <p class="match-status-lead" id="membership-lead" role="status">Loading...</p>
-                <form class="renew-step hidden" id="renew-form">
+                <div class="renew-step hidden" id="renew-step">
                     <a class="btn-venmo" id="renew-venmo" target="_blank" rel="noopener noreferrer">Pay on Venmo</a>
-                    <label class="paid-check" for="renew-paid">
-                        <input type="checkbox" id="renew-paid" required>
-                        <span id="renew-paid-label">I paid</span>
-                    </label>
-                    <button type="submit" class="btn-status-toggle btn-opt-in" id="renew-btn">Renew My Membership</button>
-                </form>
+                    <button type="button" class="btn-status-toggle btn-opt-in hidden" id="renew-retry">I Paid, Finish Renewing</button>
+                </div>
+                <p class="status-help hidden" id="renew-again">You're renewed, thank you! Didn't finish on Venmo? <a id="renew-again-link" target="_blank" rel="noopener noreferrer">Open it again</a>.</p>
             </section>
 
             <!-- Stats Row -->
@@ -1575,11 +1565,20 @@
             };
         }
 
-        async function membershipRequest(body) {
+        function previewRenewed() {
+            const data = previewMembership();
+            const end = new Date();
+            end.setFullYear(end.getFullYear() + 1);
+            Object.assign(data.membership, { status: 'active', can_renew: false, expires_on: end.toLocaleDateString('en-CA') });
+            return { ...data, message: "You're all set! Your membership is active." };
+        }
+
+        async function membershipRequest(body, options = {}) {
             const response = await fetch('/api/membership', {
                 method: body ? 'POST' : 'GET',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                 ...(body ? { body: JSON.stringify(body) } : {}),
+                ...options,
             });
             const data = await response.json();
             if (!data.success) throw new Error(data.error || 'Something went wrong. Please try again.');
@@ -1604,7 +1603,7 @@
         function renderMembership({ membership: m, participation: p }) {
             const lead = document.getElementById('membership-lead');
             const active = m.status === 'active';
-            const renewText = `Renew for 12 months: pay $${m.price} on Venmo, then check "I paid".`;
+            const renewText = `Tap to pay $${m.price} on Venmo and you're renewed for 12 months.`;
             if (active) {
                 setBadge('membership-badge', m.can_renew ? 'Ends soon' : 'Active', m.can_renew ? 'neutral' : 'active');
                 lead.textContent = `Your membership runs through ${longDate(m.expires_on)}.`
@@ -1614,18 +1613,20 @@
                 lead.textContent = `Your membership ended on ${longDate(m.expires_on)}. ${renewText} Your match history is safe.`;
             } else if (m.status === 'review') {
                 setBadge('membership-badge', 'Checking dates', 'neutral');
-                lead.textContent = `The organizers are confirming your membership dates, so you don't need to do anything. Starting a new membership? Pay $${m.price} on Venmo, then check "I paid".`;
+                lead.textContent = `The organizers are confirming your membership dates, so you don't need to do anything. Starting a new membership? Tap to pay $${m.price} on Venmo.`;
             } else {
                 setBadge('membership-badge', 'Payment needed', 'neutral');
-                lead.textContent = `Start your 12 months: pay $${m.price} on Venmo, then check "I paid".`;
+                lead.textContent = `Tap to pay $${m.price} on Venmo and your 12 months start today.`;
             }
-            document.getElementById('renew-form').classList.toggle('hidden', !m.can_renew);
+            document.getElementById('renew-step').classList.toggle('hidden', !m.can_renew);
+            // Renewal due: put it first, so the button is on a phone's first screen
+            if (m.can_renew) {
+                document.getElementById('participation-card').before(document.getElementById('membership-card'));
+            }
             const venmo = document.getElementById('renew-venmo');
-            venmo.href = m.venmo_url;
-            venmo.textContent = `Pay $${m.price} on Venmo`;
-            document.getElementById('renew-paid-label').textContent = `I paid: I've sent my $${m.price} to Natalie on Venmo`;
-            const renewBtn = document.getElementById('renew-btn');
-            renewBtn.textContent = active || m.status === 'expired' ? 'Renew My Membership' : 'Start My Membership';
+            venmo.href = document.getElementById('renew-again-link').href = m.venmo_url;
+            venmo.textContent = active || m.status === 'expired'
+                ? `Renew: Pay $${m.price} on Venmo` : `Join: Pay $${m.price} on Venmo`;
             renderParticipation(p, active);
         }
 
@@ -1665,22 +1666,42 @@
             }
         }
 
-        document.getElementById('renew-form').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const btn = document.getElementById('renew-btn');
-            btn.disabled = true;
+        // The tap on the Venmo button is the renewal. On a phone the Venmo app
+        // covers this page and many people never come back, so nothing here may
+        // depend on a second step. keepalive lets the save finish in the background.
+        let renewing = false;
+
+        async function saveRenewal() {
+            if (renewing) return;
+            renewing = true;
+            const retry = document.getElementById('renew-retry');
+            retry.disabled = true;
             try {
-                if (isTestMode) return;
-                const data = await membershipRequest({ action: 'confirm_payment' });
-                document.getElementById('renew-paid').checked = false;
+                const data = isTestMode ? previewRenewed()
+                    : await membershipRequest({ action: 'confirm_payment' }, { keepalive: true });
+                retry.classList.add('hidden');
                 renderMembership(data);
+                document.getElementById('renew-again').classList.remove('hidden');
                 showMessage(data.message, 'success');
             } catch (err) {
-                showMessage(err.message, 'error');
+                // The save may have worked even when its reply was lost, so ask the site
+                const data = await membershipRequest().catch(() => null);
+                if (data && !data.membership.can_renew) {
+                    retry.classList.add('hidden');
+                    renderMembership(data);
+                } else {
+                    retry.classList.remove('hidden');
+                    showMessage(`Your renewal didn't save yet. ${err.message}`, 'error');
+                }
             } finally {
-                btn.disabled = false;
+                renewing = false;
+                retry.disabled = false;
             }
-        });
+        }
+
+        // No preventDefault: the link opens Venmo by itself
+        document.getElementById('renew-venmo').addEventListener('click', saveRenewal);
+        document.getElementById('renew-retry').addEventListener('click', saveRenewal);
 
         loadMembership();
 

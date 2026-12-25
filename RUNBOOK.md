@@ -79,11 +79,11 @@ Signups are active immediately; there is no approval step. Natalie and Ashley ge
 
 ### Memberships and Payments
 
-A member who checks "I paid" is active at once. No approval is needed.
+A member who checks "I paid" on `/join`, or taps the Venmo button on the dashboard to renew, is active at once. No approval is needed. A tap does not prove that they paid: someone can back out of Venmo and still be renewed.
 
 1. **Members**, filter **Payment not verified**: compare with Venmo
 2. Click **Edit**, then **Verify**, or **Not received** (the membership goes back to its earlier dates)
-3. A member paid but did not check the box: enter the day in **Paid on** and click **Record a $50 Payment**
+3. A member paid but did not renew on the site: enter the day in **Paid on** and click **Record a $50 Payment**
 4. Wrong or missing dates (filter **Needs review**): set **Start date** and **Last day**, then **Save Dates**
 
 ### Enter or Fix a Score

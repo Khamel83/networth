@@ -1034,7 +1034,7 @@
                     <ul class="payment-list" id="edit-payments"></ul>
                     <div class="payment-add">
                         <div class="form-group">
-                            <label for="edit-paid-on">Paid on (if the member didn't check "I paid")</label>
+                            <label for="edit-paid-on">Paid on (if the member didn't renew on the site)</label>
                             <input type="date" id="edit-paid-on">
                         </div>
                         <button class="btn btn-secondary" id="edit-record-btn" onclick="recordPayment()">Record a $50 Payment</button>
@@ -1355,7 +1355,7 @@
 
         function paymentCell(m) {
             if (!m || !m.payment_id) return '-';
-            const said = m.payment_confirmed_on ? `"I paid" ${longDate(m.payment_confirmed_on)}` : 'Entered by an organizer';
+            const said = m.payment_confirmed_on ? `By the member ${longDate(m.payment_confirmed_on)}` : 'Entered by an organizer';
             return `${m.payment_verified ? 'Verified' : 'Not verified'}<div class="player-email">${said}</div>`;
         }
 
@@ -1408,7 +1408,7 @@
             document.getElementById('edit-opt-in').disabled = m.status !== 'active' && !optedIn(m);
             document.getElementById('edit-opt-in-label').textContent = `Opted in to ${membershipReport.open_cycle}`;
             document.getElementById('edit-payments').innerHTML = m.payments.map(pay => {
-                const said = pay.confirmed_on ? `"I paid" ${longDate(pay.confirmed_on)}` : 'Entered by an organizer';
+                const said = pay.confirmed_on ? `By the member ${longDate(pay.confirmed_on)}` : 'Entered by an organizer';
                 const state = { confirmed: 'not verified', verified: 'verified', rejected: 'not received' }[pay.status];
                 const term = pay.term_end ? `, through ${longDate(pay.term_end)}` : '';
                 const buttons = pay.status === 'rejected' ? '' : `

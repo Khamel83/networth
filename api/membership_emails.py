@@ -10,7 +10,7 @@ from html import escape
 
 from api.league_calendar import cycle_dates
 from api.membership_rules import (
-    MEMBERSHIP_PRICE, SITE, as_date, long_date, opt_in_url, renewal_notice,
+    MEMBERSHIP_PRICE, SITE, as_date, long_date, opt_in_url, renewal_notice, venmo_url,
 )
 
 RENEWAL_ACTION = 'send_renewal_notices'
@@ -76,7 +76,7 @@ def opt_in_message(action, player, period):
 def renewal_message(player, stage, expires_on):
     """Renewal reminder ('30', '7', '0') or 'expired' notice."""
     day = long_date(expires_on)
-    renew = f"""                <p>Membership is <strong>${MEMBERSHIP_PRICE}</strong> for 12 months. Renew on your dashboard: pay on Venmo, then check the "I paid" box.</p>
+    renew = f"""                <p>Membership is <strong>${MEMBERSHIP_PRICE}</strong> for 12 months. Renew on your dashboard: tap the button to pay on Venmo, and you're renewed.</p>
 %BUTTON%"""
     if stage == 'expired':
         heading, subject = 'Your Membership Has Ended', 'Your Net Worth Tennis membership has ended'
@@ -96,6 +96,7 @@ def renewal_message(player, stage, expires_on):
 
 def renewal_confirmation_message(player, expires_on, first=False):
     body = f"""                <p>Thank you! Your membership is active through <strong>{long_date(expires_on)}</strong>.</p>
+                <p>Didn't finish on Venmo? <a href="{escape(venmo_url())}">Pay ${MEMBERSHIP_PRICE} here</a>.</p>
                 <p>To play, opt in each month. We'll email you a button before every month starts, or you can use your dashboard.</p>
 %BUTTON%"""
     heading, subject = (("You're In!", "You're in! Net Worth Tennis membership") if first

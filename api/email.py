@@ -863,7 +863,7 @@ def get_monthly_report_email_html(report, membership):
                 <h3>Expired memberships</h3>
                 {expired_html}
 
-                <h3>Says "I paid", not checked against Venmo</h3>
+                <h3>Joined or renewed, not checked against Venmo</h3>
                 {unverified_html}
 
                 <h3>Needs an organizer</h3>

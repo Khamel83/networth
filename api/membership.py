@@ -4,7 +4,8 @@ Vercel Serverless Function: a member's own membership and monthly opt-in.
 GET  /api/membership                    my membership + opt-in (session)
 POST /api/membership
   action: opt_in | opt_out              session, or a signed email link
-  action: confirm_payment               session; "I paid" starts or extends the term
+  action: confirm_payment               session; "I paid" on /join, or the tap on the
+                                        dashboard's Venmo button, starts or extends the term
 
 A signed link (member, month, token) can only read and change that member's
 answer for that one month. It never signs anyone in.

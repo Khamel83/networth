@@ -6,7 +6,7 @@ Production changes on December 23, 2026: only `migrations/09_close_anon_read.sql
 
 Merged December 24, 2026: PR #101 (signup never reopens an admin account) and PR #102 (January 2027 held).
 
-Decisions: TODO M-4 and M-6. Ashley asked for changes on December 25; wording is done, the Venmo return step is open (TODO D-2). Waiting: her approval on `https://www.networthtennis.com/draft-2027` (PR #103, live December 24, 2026; TODO D-1 and M-3), needed by the evening of December 29. No session polls; when Omar says there is a reply, follow TODO D-1. Do not push this branch or open its PR before that: a passing review merges and deploys. The branch removes the January hold.
+Decisions: TODO M-4 and M-6. Ashley asked for changes on December 25; her wording and the one-tap Venmo renewal are done (TODO D-2). Waiting: her approval on `https://www.networthtennis.com/draft-2027` (PR #103, live December 24, 2026; TODO D-1 and M-3), needed by the evening of December 29. No session polls; when Omar says there is a reply, follow TODO D-1. Do not push this branch or open its PR before that: a passing review merges and deploys. The branch removes the January hold.
 
 ## Organizer report recovery — December 3, 2026
 
