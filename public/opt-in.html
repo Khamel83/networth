@@ -121,8 +121,8 @@
         const dashboard = document.getElementById('dashboard');
         let next = 'opt_in';
 
-        const dayName = iso => new Date(`${iso}T12:00:00`)
-            .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+        const shortDate = iso => new Date(`${iso}T12:00:00`)
+            .toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 
         function show(heading, text, action, label) {
             title.textContent = heading;
@@ -157,11 +157,11 @@
             const p = data.participation;
             if (p.opted_in) {
                 show(`You're in for ${p.period}!`,
-                    `We'll email you your match on ${dayName(p.pairings_on)}. Change of plans? You can withdraw until the end of ${dayName(p.closes_on)}.`,
+                    `We'll email you your match on ${shortDate(p.pairings_on)}. Change of plans? You can withdraw until the end of ${shortDate(p.closes_on)}.`,
                     'opt_out', "I can't play after all");
             } else {
                 show(`You're not playing in ${p.period}`,
-                    `That's saved. You can change your mind until the end of ${dayName(p.closes_on)}.`,
+                    `That's saved. You can change your mind until the end of ${shortDate(p.closes_on)}.`,
                     'opt_in', "I'm in!");
             }
         }

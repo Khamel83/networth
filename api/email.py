@@ -529,7 +529,7 @@ def get_welcome_email_html(player_name, expires_on=None):
             <div class="content">
                 <p>Hi {_esc(player_name or 'there')},</p>
 
-                <p>Thanks for signing up for the Net Worth Tennis League! We're so excited to have you.</p>
+                <p>Thanks for signing up for Net Worth! We're so excited to have you.</p>
 
                 <p>{term}</p>
 

@@ -1548,8 +1548,8 @@
         // Dates come as YYYY-MM-DD; noon keeps the day the same in every time zone
         const longDate = iso => new Date(`${iso}T12:00:00`)
             .toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-        const dayName = iso => new Date(`${iso}T12:00:00`)
-            .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+        const shortDate = iso => new Date(`${iso}T12:00:00`)
+            .toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 
         let participation = null;
 
@@ -1637,14 +1637,14 @@
             document.getElementById('participation-title').textContent = `Play in ${p.period}?`;
             setBadge('participation-badge', p.opted_in ? "You're in" : 'Not playing', p.opted_in ? 'active' : 'neutral');
             document.getElementById('participation-lead').textContent = p.opted_in
-                ? `You're in! We'll email you your match on ${dayName(p.pairings_on)}.`
+                ? `You're in! We'll email you your match on ${shortDate(p.pairings_on)}.`
                 : `You won't be matched in ${p.period} unless you opt in.`;
             btn.textContent = p.opted_in ? 'Withdraw' : "I'm in!";
             btn.className = `btn-status-toggle ${p.opted_in ? 'btn-opt-out' : 'btn-opt-in'}`;
             btn.disabled = false;
             help.textContent = p.membership_covers
-                ? `You can change this until the end of ${dayName(p.closes_on)}.`
-                : `Your membership ends before matches go out on ${dayName(p.pairings_on)}. Renew below to be matched.`;
+                ? `You can change this until the end of ${shortDate(p.closes_on)}.`
+                : `Your membership ends before matches go out on ${shortDate(p.pairings_on)}. Renew below to be matched.`;
         }
 
         async function toggleParticipation() {

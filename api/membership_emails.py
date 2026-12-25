@@ -54,16 +54,19 @@ def _message(to, subject, html):
 def opt_in_message(action, player, period):
     """Personal invitation ('send_opt_in_invitation') or final reminder."""
     dates = cycle_dates(period)
-    closes = f"{dates['final'].strftime('%A')}, {dates['final'].strftime('%B')} {dates['final'].day}"
+    # Dates only, never the day of the week (Ashley, December 25, 2026)
+    closes = f"{dates['final'].strftime('%B')} {dates['final'].day}"
     if action == 'send_opt_in_reminder':
         heading, subject = 'Last Call!', f'Last call: want to play in {period}?'
         lead = f"<p>We haven't heard from you yet. Would you like a match in <strong>{period}</strong>?</p>"
+        deadline = "Please click if you are in. We're sending matches tomorrow."
     else:
         heading, subject = f'Play in {period}?', f'Do you want to play in {period}?'
-        lead = f"<p>Would you like a match in <strong>{period}</strong>? Tap the button and you're in. No login needed.</p>"
+        lead = f"<p>Would you like a match in <strong>{period}</strong>? Tap the button and you're in.</p>"
+        deadline = f'Please decide by 11:59 PM on <strong>{closes}</strong>. We send out matches the next day.'
     body = f"""                {lead}
 %BUTTON%
-                <p>Please choose by the end of <strong>{closes}</strong>. We send out matches the next day.</p>
+                <p>{deadline}</p>
                 <p>Not playing? You don't need to do anything. You stay a member, and we'll ask again next month.</p>
                 <p>Changed your mind? You can opt in or withdraw on <a href="{SITE}/dashboard">your dashboard</a> until then.</p>"""
     return _message(player['email'], subject,
@@ -82,10 +85,11 @@ def renewal_message(player, stage, expires_on):
                 <p>Your profile and match history are safe. When you renew, a new 12 months starts that day, and you can opt in to matches again.</p>"""
     else:
         ends = 'ends today' if stage == '0' else 'ends soon'
+        closing = "Can't wait to play!" if stage == '0' else 'We hope to see you on the court!'
         heading, subject = 'Time to Renew', f'Your Net Worth Tennis membership {ends}'
         body = f"""                <p>Your membership runs through <strong>{day}</strong>{' (today)' if stage == '0' else ''}.</p>
 {renew}
-                <p>Renew by then and your next 12 months start from that date, so you don't lose any time.</p>"""
+                <p>Renew by then and your next 12 months start from that date. {closing}</p>"""
     return _message(player['email'], subject,
                     _page(heading, player.get('name'), body, 'Renew My Membership', f'{SITE}/dashboard'))
 

@@ -279,7 +279,22 @@ def test_opt_in_email_has_a_personal_working_link_and_escapes_the_name():
     assert message['to'] == ['amy@example.net'] and '<b>A</b>' not in message['html']
     query = parse_qs(urlparse(unescape(re.search(r'href="([^"]*/opt-in[^"]*)"', message['html'])[1])).query)
     assert rules.valid_opt_in_token(query['m'][0], query['p'][0], query['t'][0])
-    assert 'Sunday, January 3' in message['html']
+    assert '11:59 PM on <strong>January 3</strong>' in message['html']
+
+
+def test_member_messages_give_dates_without_the_day_of_the_week():
+    import calendar
+    from pathlib import Path
+    from api import membership_emails as em
+    amy = player('amy')
+    messages = [em.opt_in_message(action, amy, 'January 2027')
+                for action in ('send_opt_in_invitation', 'send_opt_in_reminder')]
+    messages += [em.renewal_message(amy, stage, '2027-01-09') for stage in ('30', '7', '0', 'expired')]
+    messages.append(em.renewal_confirmation_message(amy, '2027-01-09'))
+    for message in messages:
+        assert not [day for day in calendar.day_name if day in message['subject'] + message['html']]
+    for page in ('opt-in', 'dashboard'):
+        assert "weekday: 'long'" not in Path(f'public/{page}.html').read_text()
 
 
 def test_renewal_notices_are_sent_once_and_failed_ones_are_retried():
