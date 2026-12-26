@@ -53,8 +53,8 @@ class handler(BaseHTTPRequestHandler):
         action = parse_qs(urlparse(getattr(self, 'path', '') or '').query).get('action', [''])[0]
         if action == 'watchdog':
             return self._run_watchdog()
-        if action == 'draft_reviews':
-            return self._list_draft_reviews()
+        if action == 'membership_daily':
+            return self._run_membership_daily()
 
         db_status = "not_configured"
         supabase_available = False
@@ -99,6 +99,19 @@ class handler(BaseHTTPRequestHandler):
             timeout=25,
         )
         print(f"Monthly report recovery for {period}: HTTP {response.status_code}")
+
+    def _run_membership_daily(self):
+        """Daily Vercel Cron: season change and renewal emails (vercel.json)."""
+        if not require_cron_secret(self):
+            return
+        from api.membership_emails import run_daily
+        from api.membership_rules import league_today
+        from api.supabase_http import rpc, table
+        result, error = run_daily(table, rpc, league_today())
+        self.send_response(500 if error else 200)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps({'success': not error, **(result or {'error': error})}).encode())
 
     def _run_watchdog(self):
         """Daily independent check, triggered by Vercel Cron (see vercel.json).
@@ -169,8 +182,6 @@ class handler(BaseHTTPRequestHandler):
 
             if action == 'report_issue':
                 self._handle_report_issue(data)
-            elif action == 'submit_draft_review':
-                self._handle_draft_review(data)
             elif action == 'reconcile_month':
                 self._handle_reconcile_month(data)
             elif action == 'check_email_connectivity':
@@ -214,34 +225,6 @@ class handler(BaseHTTPRequestHandler):
             'delivery_mode': delivery_mode(),
             'id': result.data[0].get('id') if result.data else None,
         })
-
-    def _handle_draft_review(self, data):
-        """An organizer's answer from /draft-2027. Saved only; nothing is emailed."""
-        from api.draft_review import save_review
-        from api.supabase_http import table
-
-        status, error = save_review(table, data)
-        if error:
-            self._send_error(status, error)
-        else:
-            self._send_success({'message': 'Review saved'})
-
-    def _list_draft_reviews(self):
-        """Read by .github/workflows/draft-reviews.yml."""
-        from api.draft_review import list_reviews
-        from api.supabase_http import table
-
-        if not require_cron_secret(self):
-            return
-        try:
-            reviews, error = list_reviews(table)
-        except Exception as exc:
-            print(f'Draft review list failed: {exc}')
-            reviews, error = None, 'unreadable row'
-        if error:
-            self._send_error(500, 'Could not read the draft reviews')
-        else:
-            self._send_success({'reviews': reviews})
 
     def _handle_reconcile_month(self, data):
         """Reconcile known data drift for a given month."""

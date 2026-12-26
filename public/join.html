@@ -137,65 +137,15 @@
             color: var(--text-muted);
         }
 
-        /* Membership Tier Selection */
-        .tier-section {
-            margin-bottom: 1.5rem;
-        }
 
-        .tier-section h3 {
-            font-family: var(--font-display);
-            font-size: 1.1rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-        }
 
-        .tier-options {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
 
-        .tier-option {
-            position: relative;
-        }
 
-        .tier-option input[type="radio"] {
-            position: absolute;
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
 
-        .tier-label {
-            display: block;
-            padding: 1.25rem;
-            background: rgba(255, 255, 255, 0.1);
-            border: 2px solid transparent;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
 
-        .tier-option input[type="radio"]:checked + .tier-label {
-            background: rgba(255, 255, 255, 0.2);
-            border-color: var(--text-white);
-        }
 
-        .tier-option input[type="radio"]:focus + .tier-label {
-            border-color: var(--text-white);
-        }
 
-        .tier-name {
-            font-weight: 600;
-            font-size: 1rem;
-            margin-bottom: 0.25rem;
-        }
 
-        .tier-description {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            line-height: 1.5;
-        }
 
         /* Availability Section */
         .availability-section {
@@ -253,22 +203,6 @@
             color: var(--text-white);
             margin-bottom: 0;
             cursor: pointer;
-        }
-
-        /* Greyed out state for Social Butterflies */
-        .availability-section.disabled {
-            opacity: 0.4;
-            pointer-events: none;
-        }
-
-        .availability-section.disabled::after {
-            content: 'Availability is only needed for Players';
-            display: block;
-            text-align: center;
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-top: 0.5rem;
-            font-style: italic;
         }
 
         .btn-join {
@@ -460,27 +394,6 @@
         .paid-check { margin-top: 1rem; display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.95rem; }
         .pay-section .pay-return-note { margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--text-white); line-height: 1.5; }
         .paid-check input { width: 20px; height: 20px; margin-top: 0.1rem; accent-color: #008CFF; flex-shrink: 0; }
-        .nudge-backdrop {
-            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6);
-            display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
-        }
-        .nudge-backdrop[hidden] { display: none; }
-        .nudge-card {
-            background: linear-gradient(135deg, #d165a4 0%, #ec613e 100%);
-            border-radius: 24px; padding: 2rem 1.5rem; max-width: 420px; width: 100%; text-align: center;
-        }
-        .nudge-card h3 { font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 0.75rem; }
-        .nudge-card p { color: rgba(255, 255, 255, 0.9); line-height: 1.5; margin-bottom: 1.5rem; }
-        .nudge-later {
-            margin-top: 0.75rem; background: none; border: none; color: rgba(255, 255, 255, 0.85);
-            text-decoration: underline; cursor: pointer; font-size: 0.9rem; font-family: var(--font-body);
-        }
-
-        /* Brand logo image */
-        .logo-img { display: block; width: 44px; height: 44px; border-radius: 50%; }
-        .footer-logo-img { display: block; width: 36px; height: 36px; border-radius: 50%; }
-        .page-logo-img { display: block; width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; }
-        .hero-logo { display: block; width: clamp(200px, 40vw, 360px); height: auto; margin: 0 auto; border-radius: 50%; filter: drop-shadow(0 18px 30px rgba(0,0,0,0.25)); }
     </style>
 </head>
 <body>
@@ -498,11 +411,11 @@
                     <h1 class="join-logo"><picture><source srcset="/logo-still.webp" media="(prefers-reduced-motion: reduce)"><img src="/logo.webp" alt="net worth" class="page-logo-img" width="120" height="120"></picture></h1>
                     <p class="join-subtitle">Join the League</p>
                     <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 1rem; line-height: 1.6;">
-                        <a href="https://venmo.com/u/ncoffen?txn=pay&amp;amount=35.00&amp;note=Net%20Worth%20Tennis%20Player%20membership" target="_blank" rel="noopener noreferrer" style="color: var(--text-white); font-weight: 600;">Pay $35 Player membership via Venmo @NCOFFEN (Natalie)</a>, then create your player profile here. If you join after the month has started, you'll be matched in the next month.
+Membership is $50 for 12 months, starting the day you join.
                     </p>
                 </div>
 
-                <div id="message" class="message"></div>
+                <div id="message" class="message" role="alert"></div>
 
                 <form id="join-form">
                     <div class="form-group">
@@ -530,39 +443,16 @@
                         <input type="password" id="confirm-password" name="confirm-password" placeholder="Re-enter password" required minlength="6" autocomplete="new-password">
                     </div>
 
-                    <!-- Membership Tier Selection -->
-                    <div class="tier-section">
-                        <h3>Membership Type <span class="required">*</span></h3>
-                        <div class="tier-options">
-                            <div class="tier-option">
-                                <input type="radio" id="tier-player" name="membership_tier" value="player" required>
-                                <label for="tier-player" class="tier-label">
-                                    <div class="tier-name">Player - $35</div>
-                                    <div class="tier-description">Monthly match assignments plus access to all league events and community.</div>
-                                </label>
-                            </div>
-                            <div class="tier-option">
-                                <input type="radio" id="tier-social" name="membership_tier" value="social_butterfly">
-                                <label for="tier-social" class="tier-label">
-                                    <div class="tier-name">Social Butterfly - $45</div>
-                                    <div class="tier-description">
-                                        All the social events and community, with no matches assigned. <a href="https://venmo.com/u/ncoffen?txn=pay&amp;amount=45.00&amp;note=Net%20Worth%20Tennis%20Social%20Butterfly%20membership" target="_blank" rel="noopener noreferrer" style="color: var(--text-white); font-weight: 600;">Pay $45 Social Butterfly fee via Venmo</a>.
-                                    </div>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Payment: pay Natalie on Venmo (encouraged, not required) -->
+                    <!-- Payment: honor system, "I paid" starts the membership -->
                     <div class="pay-section" id="pay-section">
                         <h3>Pay Natalie on Venmo</h3>
-                        <p>Membership dues go to Natalie (@NCOFFEN). Tap below and Venmo opens with the amount and note filled in.</p>
-                        <a id="pay-venmo-btn" class="btn-venmo" href="https://venmo.com/u/ncoffen?txn=pay&amp;amount=35.00&amp;note=Net%20Worth%20Tennis%20Player%20membership" target="_blank" rel="noopener noreferrer">Pay $35 on Venmo</a>
+                        <p>Membership is $50 for 12 months. Tap below and Venmo opens with the amount and note filled in (@NCOFFEN).</p>
+                        <a id="pay-venmo-btn" class="btn-venmo" href="https://venmo.com/u/ncoffen?txn=pay&amp;amount=50.00&amp;note=Net%20Worth%20Tennis%20membership" target="_blank" rel="noopener noreferrer">Pay $50 on Venmo</a>
                         <label class="paid-check" for="paid-confirm">
-                            <input type="checkbox" id="paid-confirm" name="paid_confirm">
-                            <span id="paid-confirm-label">I've sent my $35 to Natalie on Venmo</span>
+                            <input type="checkbox" id="paid-confirm" name="paid_confirm" required>
+                            <span id="paid-confirm-label">I paid: I've sent my $50 to Natalie on Venmo <span class="required">*</span></span>
                         </label>
-                        <p class="pay-return-note">After paying on Venmo, come back to this page and finish the form below — you're not registered until you tap <strong>Join Now</strong>.</p>
+                        <p class="pay-return-note">After paying on Venmo, come back to this page and finish the form below. You're not registered until you tap <strong>Join Now</strong>.</p>
                     </div>
 
                     <!-- Availability Section -->
@@ -637,8 +527,8 @@
                     <h2>You're In!</h2>
                     <p>We're so pumped for you to join us!</p>
                     <div class="venmo-info">
-                        <a id="success-pay-btn" class="btn-venmo" href="https://venmo.com/u/ncoffen?txn=pay&amp;amount=35.00&amp;note=Net%20Worth%20Tennis%20Player%20membership" target="_blank" rel="noopener noreferrer" style="margin-bottom: 1rem;">Pay $35 on Venmo</a>
-                        <p id="success-pay-text">Please send your membership fee via <a id="success-venmo-link" href="https://venmo.com/u/ncoffen?txn=pay&amp;amount=35.00&amp;note=Net%20Worth%20Tennis%20Player%20membership" target="_blank" rel="noopener noreferrer" style="color: var(--text-white); font-weight: 600;">Venmo @NCOFFEN (Natalie)</a>.</p>
+                        <p id="success-term">Thanks for paying Natalie!</p>
+                        <p style="margin-top: 1rem;">Want to play? Sign in and opt in for next month. We'll also email you before each month starts.</p>
                         <p style="margin-top: 1rem;"><strong>You can sign in now!</strong></p>
                     </div>
                 </div>
@@ -656,79 +546,13 @@
         </div>
     </div>
 
-    <!-- Reminder shown once if they submit without checking "I paid" -->
-    <div id="pay-nudge" class="nudge-backdrop" hidden>
-        <div class="nudge-card" role="dialog" aria-modal="true" aria-labelledby="pay-nudge-title">
-            <h3 id="pay-nudge-title">Don't forget to pay Natalie!</h3>
-            <p id="pay-nudge-text">Your $35 membership keeps the league running. It takes 30 seconds on Venmo.</p>
-            <button type="button" class="btn-venmo" id="pay-nudge-pay">Pay $35 on Venmo now</button>
-            <button type="button" class="nudge-later" id="pay-nudge-later">I'll pay later</button>
-        </div>
-    </div>
-
     <script>
         const form = document.getElementById('join-form');
         const messageEl = document.getElementById('message');
         const submitBtn = document.getElementById('submit-btn');
         const formSection = document.getElementById('form-section');
         const successSection = document.getElementById('success-section');
-        const availabilitySection = document.getElementById('availability-section');
-        const tierRadios = document.querySelectorAll('input[name="membership_tier"]');
-        const venmoPlayerUrl = 'https://venmo.com/u/ncoffen?txn=pay&amount=35.00&note=Net%20Worth%20Tennis%20Player%20membership';
-        const venmoSocialUrl = 'https://venmo.com/u/ncoffen?txn=pay&amount=45.00&note=Net%20Worth%20Tennis%20Social%20Butterfly%20membership';
-        const successVenmoLink = document.getElementById('success-venmo-link');
-        const payVenmoBtn = document.getElementById('pay-venmo-btn');
         const paidConfirm = document.getElementById('paid-confirm');
-        const payNudge = document.getElementById('pay-nudge');
-        let payNudgeDone = false;
-
-        function selectedTierPayment() {
-            const tier = document.querySelector('input[name="membership_tier"]:checked')?.value;
-            return tier === 'social_butterfly'
-                ? { url: venmoSocialUrl, amount: '$45' }
-                : { url: venmoPlayerUrl, amount: '$35' };
-        }
-
-        function updatePaymentStep() {
-            const pay = selectedTierPayment();
-            payVenmoBtn.href = pay.url;
-            payVenmoBtn.textContent = `Pay ${pay.amount} on Venmo`;
-            document.getElementById('paid-confirm-label').textContent = `I've sent my ${pay.amount} to Natalie on Venmo`;
-            document.getElementById('pay-nudge-text').textContent = `Your ${pay.amount} membership keeps the league running. It takes 30 seconds on Venmo.`;
-            document.getElementById('pay-nudge-pay').textContent = `Pay ${pay.amount} on Venmo now`;
-        }
-
-        // Tapping the Venmo button is a strong signal; still let them confirm themselves
-        function continueAfterNudge(openVenmo) {
-            if (openVenmo) {
-                window.open(selectedTierPayment().url, '_blank', 'noopener');
-            }
-            payNudge.hidden = true;
-            payNudgeDone = true;
-            if (form.requestSubmit) {
-                form.requestSubmit();
-            } else {
-                submitBtn.click();
-            }
-        }
-        document.getElementById('pay-nudge-pay').addEventListener('click', () => continueAfterNudge(true));
-        document.getElementById('pay-nudge-later').addEventListener('click', () => continueAfterNudge(false));
-
-        // Toggle availability section based on tier selection
-        tierRadios.forEach(radio => {
-            radio.addEventListener('change', function() {
-                if (this.value === 'social_butterfly') {
-                    availabilitySection.classList.add('disabled');
-                    // Uncheck all availability checkboxes
-                    availabilitySection.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-                        cb.checked = false;
-                    });
-                } else {
-                    availabilitySection.classList.remove('disabled');
-                }
-                updatePaymentStep();
-            });
-        });
 
         // Format phone number as user types
         const phoneInput = document.getElementById('phone');
@@ -757,7 +581,6 @@
             const phone = document.getElementById('phone').value.trim();
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirm-password').value;
-            const membershipTier = document.querySelector('input[name="membership_tier"]:checked')?.value;
             const favoritePlayers = document.getElementById('favorite-players').value.trim();
 
             // Validate passwords match
@@ -779,33 +602,12 @@
                 avail_weekend_late: document.getElementById('avail-weekend-late').checked
             };
 
-            // Validate tier selection
-            if (!membershipTier) {
-                messageEl.textContent = 'Please select a membership type.';
+            if (!Object.values(availability).some(v => v)) {
+                messageEl.textContent = 'Please select at least one availability slot.';
                 messageEl.className = 'message error show';
+                messageEl.scrollIntoView({ block: 'center' });
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Join Now';
-                return;
-            }
-
-            // Validate availability for Players
-            if (membershipTier === 'player') {
-                const hasAvailability = Object.values(availability).some(v => v);
-                if (!hasAvailability) {
-                    messageEl.textContent = 'Please select at least one availability slot.';
-                    messageEl.className = 'message error show';
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Join Now';
-                    return;
-                }
-            }
-
-            // Strongly encourage payment, but never block signup on it
-            if (!paidConfirm.checked && !payNudgeDone) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Join Now';
-                payNudge.hidden = false;
-                document.getElementById('pay-nudge-pay').focus();
                 return;
             }
 
@@ -818,7 +620,6 @@
                         email,
                         phone,
                         password,
-                        membership_tier: membershipTier,
                         favorite_players: favoritePlayers,
                         reported_paid: paidConfirm.checked,
                         ...availability
@@ -828,21 +629,14 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    const isSocialButterfly = membershipTier === 'social_butterfly';
-                    successVenmoLink.href = isSocialButterfly ? venmoSocialUrl : venmoPlayerUrl;
-                    successVenmoLink.textContent = isSocialButterfly
-                        ? 'Venmo @NCOFFEN (Natalie) for $45'
-                        : 'Venmo @NCOFFEN (Natalie) for $35';
-                    const successPayBtn = document.getElementById('success-pay-btn');
-                    successPayBtn.href = successVenmoLink.href;
-                    successPayBtn.textContent = isSocialButterfly ? 'Pay $45 on Venmo' : 'Pay $35 on Venmo';
-                    if (paidConfirm.checked) {
-                        // They told us they paid: thank them, keep the link as a fallback
-                        successPayBtn.style.display = 'none';
-                        document.getElementById('success-pay-text').innerHTML =
-                            'Thanks for paying Natalie! If it didn\'t go through, you can still use ';
-                        document.getElementById('success-pay-text').appendChild(successVenmoLink);
-                        document.getElementById('success-pay-text').append('.');
+                    if (data.membership_expires_on) {
+                        const until = new Date(`${data.membership_expires_on}T12:00:00`)
+                            .toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                        document.getElementById('success-term').textContent =
+                            `Thanks for paying Natalie! Your membership is active through ${until}.`;
+                    } else {
+                        document.getElementById('success-term').textContent =
+                            'Your account is ready, but we could not start your membership. Sign in and check "I paid" on your dashboard.';
                     }
                     formSection.style.display = 'none';
                     successSection.style.display = 'block';
@@ -852,6 +646,7 @@
             } catch (err) {
                 messageEl.textContent = err.message;
                 messageEl.className = 'message error show';
+                messageEl.scrollIntoView({ block: 'center' });
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Join Now';
             }

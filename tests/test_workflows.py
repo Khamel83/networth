@@ -83,7 +83,7 @@ def test_daily_health_check_is_read_only_and_timezone_correct():
 
 def test_daily_health_check_fails_when_monthly_pairings_are_missing():
     source, _ = _workflow('daily-health-check.yml')
-    assert 'DAY="$(date +%-d)"' in source
+    assert '.special_cycles[$p].pairings' in source
     assert 'No pairings exist for' in source
     assert '.pairings | length == 0' in source
 
@@ -103,7 +103,7 @@ def test_every_month_dependent_workflow_honors_the_league_calendar():
 def test_pause_gate_reads_status_and_fails_when_unreadable():
     source, _ = _workflow('biweekly-emails.yml')
     assert 'Unable to read the league calendar' in source
-    assert 'monthly_availability|final_availability)' in source
+    assert 'reply has no special_cycles' in source
     assert '+1 month' in source
 
 
@@ -137,6 +137,10 @@ import pytest
 GATE_NEEDS = ('bash', 'jq', 'date')
 
 
+SPECIAL = {'special_cycles': {'January 2027': {'invite': '2026-12-31', 'final': '2027-01-03', 'pairings': '2027-01-04'}}}
+STATUS = {'success': True, 'delivery_mode': 'live', 'paused_periods': ['December 2026'], **SPECIAL}
+
+
 def _gate_script(event_name='schedule', schedule='', dispatch_action=''):
     _, parsed = _workflow('biweekly-emails.yml')
     script = parsed['jobs']['gate-check']['steps'][0]['run']
@@ -165,7 +169,7 @@ def _run_gate(tmp_path, now, schedule, status_body=None, status_code=200,
     body = tmp_path / 'status.json'
     body.write_text(json.dumps(
         status_body if status_body is not None
-        else {'success': True, 'delivery_mode': 'live', 'paused_periods': ['December 2026', 'January 2027']}
+        else STATUS
     ))
     # Freeze "now" unless the caller already passes an explicit date.
     _write_exe(shims / 'date', f'''#!/usr/bin/env bash
@@ -213,12 +217,8 @@ printf '%s' "{status_code}"
 
 
 @pytest.mark.parametrize('now, schedule, skipped_action', [
-    # Friday Nov 27, on time and after a typical GitHub delay.
-    ('2026-11-27 09:00', '0 17 27 * *', 'monthly_availability'),
-    ('2026-11-27 13:31', '0 17 27 * *', 'monthly_availability'),
-    # Last day of November: the final reminder about December.
-    ('2026-11-30 09:00', '0 17 28-31 * *', 'final_availability'),
-    # December's own jobs.
+    ('2026-11-25 09:00', '0 17 23-26 * *', 'opt_in_invitation'),
+    ('2026-11-30 13:31', '0 17 28-31 * *', 'opt_in_reminder'),
     ('2026-12-01 09:00', '0 17 1 * *', 'generate_pairings'),
     ('2026-12-01 12:00', '0 20 1 * *', 'health_check'),
     ('2026-12-15 09:00', '0 17 15 * *', 'mid_month_reminder'),
@@ -232,34 +232,35 @@ def test_gate_skips_every_league_job_about_paused_december(tmp_path, now, schedu
 
 
 @pytest.mark.parametrize('now, schedule', [
-    ('2026-12-27 09:00', '0 17 27 * *'),
-    ('2026-12-31 09:00', '0 17 28-31 * *'),
-    ('2027-01-01 09:00', '0 17 1 * *'),
-    ('2027-01-01 12:00', '0 20 1 * *'),
-    ('2027-01-15 09:00', '0 17 15 * *'),
+    ('2026-11-28 09:00', '0 17 28-31 * *'),
+    ('2026-11-29 09:00', '0 17 28-31 * *'),
+    ('2027-01-25 09:00', '0 17 23-26 * *'),   # January has 31 days: only the 26th
+    ('2027-02-24 09:00', '0 17 23-26 * *'),   # February has 28 days: only the 23rd
 ])
-def test_gate_holds_january_2027(tmp_path, now, schedule):
-    result, outputs, summary, _ = _run_gate(tmp_path, now, schedule)
-    assert result.returncode == 0, result.stderr
-    assert outputs['action'] == 'skip'
-    assert 'League paused for January 2027' in summary
-
-
-@pytest.mark.parametrize('now', ['2026-11-28 09:00', '2026-11-29 09:00'])
-def test_gate_skips_days_before_the_last_day_without_reading_status(tmp_path, now):
-    result, outputs, _, calls = _run_gate(tmp_path, now, '0 17 28-31 * *')
+def test_gate_skips_other_days_without_reading_status(tmp_path, now, schedule):
+    result, outputs, _, calls = _run_gate(tmp_path, now, schedule)
     assert result.returncode == 0, result.stderr
     assert outputs['action'] == 'skip'
     assert calls == ''
 
 
 @pytest.mark.parametrize('now, schedule, action, period', [
-    ('2027-01-27 09:00', '0 17 27 * *', 'monthly_availability', 'January 2027'),
-    ('2027-01-31 09:00', '0 17 28-31 * *', 'final_availability', 'January 2027'),
+    ('2026-10-26 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'November 2026'),
+    ('2027-01-26 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'February 2027'),
+    ('2027-02-23 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'March 2027'),
+    ('2027-04-25 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'May 2027'),
+    ('2027-12-26 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'January 2028'),
+    ('2027-01-31 09:00', '0 17 28-31 * *', 'opt_in_reminder', 'February 2027'),
     ('2027-02-01 09:00', '0 17 1 * *', 'generate_pairings', 'February 2027'),
-    ('2026-10-27 09:00', '0 17 27 * *', 'monthly_availability', 'October 2026'),
+    ('2027-01-15 09:00', '0 17 15 * *', 'mid_month_reminder', 'January 2027'),
+    # The one-time January 2027 dates, on time and delayed
+    ('2026-12-31 09:00', '0 17 31 12 *', 'opt_in_invitation', 'January 2027'),
+    ('2027-01-03 09:00', '0 17 3 1 *', 'opt_in_reminder', 'January 2027'),
+    ('2027-01-04 09:00', '0 17 4 1 *', 'generate_pairings', 'January 2027'),
+    ('2027-01-05 00:30', '0 17 4 1 *', 'generate_pairings', 'January 2027'),
+    ('2027-01-04 12:00', '0 20 4 1 *', 'health_check', 'January 2027'),
 ])
-def test_gate_runs_jobs_outside_the_pause(tmp_path, now, schedule, action, period):
+def test_gate_runs_each_job_for_the_right_month(tmp_path, now, schedule, action, period):
     result, outputs, summary, _ = _run_gate(tmp_path, now, schedule)
     assert result.returncode == 0, result.stderr
     assert outputs['action'] == action
@@ -267,13 +268,55 @@ def test_gate_runs_jobs_outside_the_pause(tmp_path, now, schedule, action, perio
     assert 'League paused' not in summary
 
 
-def test_gate_needs_the_pause_list_to_skip_november_27(tmp_path):
+@pytest.mark.parametrize('now, schedule', [
+    # January 2027 is matched on the 4th, so the normal days stand down
+    ('2026-12-26 09:00', '0 17 23-26 * *'),
+    ('2026-12-31 09:00', '0 17 28-31 * *'),
+    ('2027-01-01 09:00', '0 17 1 * *'),
+    ('2027-01-01 12:00', '0 20 1 * *'),
+    # and the one-time crons do nothing in later years
+    ('2027-12-31 09:00', '0 17 31 12 *'),
+    ('2028-01-03 09:00', '0 17 3 1 *'),
+    ('2028-01-04 09:00', '0 17 4 1 *'),
+    ('2028-01-04 12:00', '0 20 4 1 *'),
+])
+def test_gate_never_runs_both_schedules(tmp_path, now, schedule):
+    result, outputs, _, _ = _run_gate(tmp_path, now, schedule)
+    assert result.returncode == 0, result.stderr
+    assert outputs['action'] == 'skip'
+
+
+@pytest.mark.parametrize('now, period', [
+    ('2026-12-31 09:00', 'January 2027'),
+    ('2027-01-02 09:00', 'January 2027'),
+    ('2027-01-04 09:00', 'February 2027'),
+])
+def test_manual_opt_in_email_is_about_the_open_month(tmp_path, now, period):
+    result, outputs, _, _ = _run_gate(tmp_path, now, '', event_name='workflow_dispatch',
+                                      dispatch_action='opt_in_reminder')
+    assert result.returncode == 0, result.stderr
+    assert outputs['period'] == period
+
+
+def test_special_cycles_match_the_site_and_have_their_own_crons():
+    import sys
+    sys.path.insert(0, str(ROOT))
+    from api.league_calendar import special_cycles_json
+    assert special_cycles_json() == SPECIAL['special_cycles']
+    workflow = (ROOT / '.github/workflows/biweekly-emails.yml').read_text()
+    for dates in special_cycles_json().values():
+        for iso in dates.values():
+            _, month, day = iso.split('-')
+            assert f"cron: '0 17 {int(day)} {int(month)} *'" in workflow
+
+
+def test_gate_needs_the_pause_list_to_skip_november(tmp_path):
     result, outputs, _, _ = _run_gate(
-        tmp_path, '2026-11-27 09:00', '0 17 27 * *',
-        status_body={'success': True, 'delivery_mode': 'live', 'paused_periods': []},
+        tmp_path, '2026-11-25 09:00', '0 17 23-26 * *',
+        status_body={**STATUS, 'paused_periods': []},
     )
     assert result.returncode == 0, result.stderr
-    assert outputs['action'] == 'monthly_availability'
+    assert outputs['action'] == 'opt_in_invitation'
 
 
 def _run_step():
@@ -292,13 +335,12 @@ def test_run_job_posts_the_gate_period_as_period_label():
 
 
 @pytest.mark.parametrize('now, schedule, paused', [
-    ('2026-11-27 09:00', '0 17 27 * *', 'December 2026'),
+    ('2026-11-25 09:00', '0 17 23-26 * *', 'December 2026'),
     ('2026-11-30 09:00', '0 17 28-31 * *', 'December 2026'),
     ('2026-12-15 09:00', '0 17 15 * *', 'December 2026'),
     ('2026-11-15 09:00', '0 17 15 * *', None),
-    ('2026-12-27 09:00', '0 17 27 * *', 'January 2027'),
-    ('2026-12-31 09:00', '0 17 28-31 * *', 'January 2027'),
-    ('2027-01-27 09:00', '0 17 27 * *', None),
+    ('2026-12-31 09:00', '0 17 31 12 *', None),
+    ('2027-01-03 09:00', '0 17 3 1 *', None),
 ])
 def test_site_check_refuses_exactly_what_the_gate_skips(tmp_path, now, schedule, paused):
     """Let the gate through with an empty pause list, then build the body the
@@ -311,7 +353,7 @@ def test_site_check_refuses_exactly_what_the_gate_skips(tmp_path, now, schedule,
 
     result, outputs, _, _ = _run_gate(
         tmp_path, now, schedule,
-        status_body={'success': True, 'delivery_mode': 'live', 'paused_periods': []},
+        status_body={'success': True, 'delivery_mode': 'live', 'paused_periods': [], **SPECIAL},
     )
     assert result.returncode == 0, result.stderr
 
@@ -322,14 +364,14 @@ def test_site_check_refuses_exactly_what_the_gate_skips(tmp_path, now, schedule,
 
 
 def test_gate_fails_closed_when_the_calendar_is_unreadable(tmp_path):
-    result, outputs, _, _ = _run_gate(tmp_path, '2026-11-27 09:00', '0 17 27 * *', status_code=503)
+    result, outputs, _, _ = _run_gate(tmp_path, '2026-11-25 09:00', '0 17 23-26 * *', status_code=503)
     assert result.returncode != 0
     assert 'action' not in outputs
 
 
 def test_gate_fails_closed_when_the_pause_list_is_missing(tmp_path):
     result, outputs, _, _ = _run_gate(
-        tmp_path, '2026-11-27 09:00', '0 17 27 * *',
+        tmp_path, '2026-11-25 09:00', '0 17 23-26 * *',
         status_body={'success': True, 'delivery_mode': 'live'},
     )
     assert result.returncode != 0
@@ -339,7 +381,7 @@ def test_gate_fails_closed_when_the_pause_list_is_missing(tmp_path):
 def test_manual_dispatch_is_paused_too(tmp_path):
     result, outputs, summary, _ = _run_gate(
         tmp_path, '2026-11-27 09:00', '', event_name='workflow_dispatch',
-        dispatch_action='monthly_availability',
+        dispatch_action='opt_in_invitation',
     )
     assert result.returncode == 0, result.stderr
     assert outputs['action'] == 'skip'

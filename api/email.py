@@ -4,6 +4,7 @@ Sends emails via Resend API for better deliverability.
 Uses Supabase REST API (no Python supabase client).
 """
 from http.server import BaseHTTPRequestHandler
+import base64
 import json
 import os
 import time as _time
@@ -13,7 +14,9 @@ from datetime import datetime, timezone
 # Initialize Sentry for error tracking
 from api.sentry_init import init_sentry
 from api.reliability import preflight, try_start_run, append_event, update_run
-from api.league_calendar import PAUSED_PERIODS, is_paused_period, paused_month_for_league_email
+from api.league_calendar import (
+    PAUSED_PERIODS, is_paused_period, paused_month_for_league_email, special_cycles_json,
+)
 from api.email_policy import (
     CRON_PROTECTED_ACTIONS,
     DISABLED_PUBLIC_ACTIONS,
@@ -45,6 +48,7 @@ ORGANIZER_EMAILS = (
 )
 MONTHLY_REPORT_RECIPIENTS = ORGANIZER_EMAILS
 RESEND_BATCH_DELAY_SECONDS = 0.6
+OPT_IN_ACTIONS = ('send_opt_in_invitation', 'send_opt_in_reminder')
 
 
 def monthly_report_delivery(table, period):
@@ -244,6 +248,54 @@ def send_bulk_emails(messages, idempotency_key=None, _retry=True):
     }
 
 
+def send_attachment_emails(messages, idempotency_key=None):
+    """Send a few messages one by one, because Resend's batch endpoint does not
+    accept attachments. Same result shape as send_bulk_emails; each message has
+    its own stable key, so a retry never sends a second copy."""
+    mode = delivery_mode()
+    if mode != 'live':
+        return {**blocked_delivery_result(len(messages), mode), 'outcome': 'delivery_disabled'}
+
+    import resend
+
+    resend.api_key = os.environ.get('RESEND_API_KEY')
+    if not resend.api_key:
+        return {'success': False, 'outcome': 'pre_send_failure', 'sent': 0, 'failed': len(messages),
+                'deliveries': [], 'errors': ['RESEND_API_KEY not configured in environment variables']}
+    deliveries, errors = [], []
+    for index, message in enumerate(messages):
+        if index:
+            _time.sleep(RESEND_BATCH_DELAY_SECONDS)
+        try:
+            response = resend.Emails.send(message, {'idempotency_key': f'{idempotency_key}:{index}'})
+            if not response.get('id'):
+                raise RuntimeError('Resend response omitted an email ID')
+            deliveries.append({'success': True, 'to': message['to'], 'id': response['id']})
+        except Exception as e:
+            errors.append(str(e))
+    return {
+        'success': not errors,
+        'outcome': 'accepted' if not errors else 'unknown_needs_reconciliation',
+        'sent': len(deliveries), 'failed': len(messages) - len(deliveries),
+        'deliveries': deliveries, 'errors': errors,
+    }
+
+
+def send_renewal_confirmation(player, payment):
+    """Tell a member their renewal is recorded. Best-effort: never raises."""
+    try:
+        from api.membership_emails import renewal_confirmation_message
+        message = renewal_confirmation_message(
+            player, payment['term_end'], first=payment.get('kind') == 'new')
+        result = send_email(player['email'], message['subject'], message['html'])
+        if not result.get('sent') and not result.get('blocked'):
+            print(f"Renewal confirmation not sent: {result.get('error')}")
+        return result
+    except Exception as e:
+        print(f"Renewal confirmation failed: {e}")
+        return {'success': False, 'sent': False, 'error': str(e)}
+
+
 def _deliver_scheduled_batches(
     action,
     period_label,
@@ -251,6 +303,7 @@ def _deliver_scheduled_batches(
     logical_messages,
     provider_messages,
     run_id=None,
+    provider_sender=None,
 ):
     """Deliver scheduled messages through the canonical ledger in <=100 chunks."""
     if len(logical_messages) != len(provider_messages):
@@ -295,7 +348,7 @@ def _deliver_scheduled_batches(
         results.append(deliver_batch(
             batch_provider_messages,
             ledger_rows,
-            provider_sender=send_bulk_emails,
+            provider_sender=provider_sender or send_bulk_emails,
         ))
 
     errors = [error for result in results for error in result.get('errors', [])]
@@ -342,18 +395,10 @@ def _rebuild_reconciliation_messages(action, period_label, rows):
     """Rebuild only templates whose original payload is deterministic."""
     ordered_rows = sorted(rows, key=lambda row: row.get('message_key', ''))
     templates = {row.get('template') for row in ordered_rows}
-    if action in {'send_availability_check', 'send_availability_check_paused_only'} and templates == {'availability_check'}:
-        html = get_availability_check_email_html()
-        return [
-            {
-                'from': SENDER_EMAIL,
-                'to': row.get('recipient_emails', []),
-                'subject': 'Quick check: are you playing next month?',
-                'html': html,
-                'reply_to': REPLY_TO_EMAIL,
-            }
-            for row in ordered_rows
-        ], None
+    if action in OPT_IN_ACTIONS or action == 'send_renewal_notices':
+        from api.membership_emails import rebuild_messages
+        from api.supabase_http import table
+        return rebuild_messages(table, action, period_label, ordered_rows)
     if action == 'generate_pairings' and templates == {'match_assignment'}:
         prefix = f'generate_pairings:{period_label}:'
         assignment_ids = []
@@ -439,18 +484,6 @@ def _rebuild_reconciliation_messages(action, period_label, rows):
                 'reply_to': recipients[0],
             })
         return messages, None
-    if action == 'send_final_reminder' and templates == {'final_reminder'}:
-        html = get_final_reminder_email_html()
-        return [
-            {
-                'from': SENDER_EMAIL,
-                'to': row.get('recipient_emails', []),
-                'subject': 'Last call: update your playing status',
-                'html': html,
-                'reply_to': REPLY_TO_EMAIL,
-            }
-            for row in ordered_rows
-        ], None
     return None, 'Original message payload is not deterministic for reconciliation'
 
 
@@ -476,12 +509,13 @@ def get_email_styles():
     """
 
 
-def get_welcome_email_html(player_name, membership_tier='player'):
+def get_welcome_email_html(player_name, expires_on=None):
     """
-    Welcome email sent to new signups
+    Welcome email sent to new signups, after they confirm payment on /join
     """
-    # Show correct price based on tier
-    price = '$45' if membership_tier == 'social_butterfly' else '$35'
+    from api.membership_rules import SITE, long_date
+    term = (f"Your membership is active through <strong>{long_date(expires_on)}</strong>."
+            if expires_on else "Sign in to finish setting up your membership.")
 
     return f"""
     <!DOCTYPE html>
@@ -493,16 +527,16 @@ def get_welcome_email_html(player_name, membership_tier='player'):
                 <h1>Welcome to Net Worth Tennis!</h1>
             </div>
             <div class="content">
-                <p>Hi {player_name or 'there'},</p>
+                <p>Hi {_esc(player_name or 'there')},</p>
 
-                <p>Thanks for signing up for the Net Worth Tennis League! We're so excited to have you.</p>
+                <p>Thanks for signing up for Net Worth! We're so excited to have you.</p>
 
-                <p>If you haven't sent your membership fee yet, please send <strong>{price}</strong> via Venmo to <strong>@NCOFFEN</strong> (Natalie) to complete your registration.</p>
+                <p>{term}</p>
 
-                <p>You'll receive emails from us about match assignments, events, and league updates soon. Feel free to sign in to your player dashboard.</p>
+                <p><strong>Want to play?</strong> Opt in each month. Before every month starts, we'll email you a button to say you're in. You can also opt in on your dashboard.</p>
 
                 <p style="text-align: center; margin: 30px 0;">
-                    <a href="https://networthtennis.com/login" class="button">Sign In to Your Dashboard</a>
+                    <a href="{SITE}/login" class="button">Sign In to Your Dashboard</a>
                 </p>
 
                 <p>See you on the court!</p>
@@ -574,99 +608,6 @@ def get_match_assignment_email_html(player1_name, player2_name, month,
     """
 
 
-def get_availability_check_email_html():
-    """
-    Monthly availability check sent on the 27th
-    """
-    return f"""
-    <!DOCTYPE html>
-    <html>
-    <head>{get_email_styles()}</head>
-    <body>
-        <div class="container">
-            <div class="header">
-                <h1>Quick Check</h1>
-            </div>
-            <div class="content">
-                <p>Hi there,</p>
-
-                <p>Quick housekeeping note as we head into next month.</p>
-
-                <p>If you'd like to play next month, please make sure you're marked as <strong>active</strong> in your player profile.</p>
-
-                <p>If you need to sit next month out, head to your profile and mark yourself as <strong>unavailable</strong>.</p>
-
-                <p>A few things to keep in mind:</p>
-
-                <ul>
-                    <li>Availability is player-controlled and does not reset automatically</li>
-                    <li>If you pause, you'll stay paused until you turn playing back on</li>
-                    <li>Pausing ensures you won't be assigned a match while you're away</li>
-                </ul>
-
-                <p>We ask everyone to be thoughtful about updating their status so match assignments stay smooth for the whole league.</p>
-
-                <p style="text-align: center; margin: 30px 0;">
-                    <a href="https://networthtennis.com/dashboard" class="button">Update Your Status</a>
-                </p>
-
-                <p>Thanks!</p>
-
-                <p class="signature">Net Worth Girlies</p>
-            </div>
-            <div class="footer">
-                <p>Net Worth Tennis - East Side LA Women's Tennis League</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    """
-
-
-def get_final_reminder_email_html():
-    """
-    Final availability reminder sent on the last day of the month
-    """
-    return f"""
-    <!DOCTYPE html>
-    <html>
-    <head>{get_email_styles()}</head>
-    <body>
-        <div class="container">
-            <div class="header">
-                <h1>Last Call!</h1>
-            </div>
-            <div class="content">
-                <p>Hi there,</p>
-
-                <p>This is your <strong>final reminder</strong> to check your playing status for next month.</p>
-
-                <p>Match assignments will be created <strong>tomorrow</strong>, so please visit your player profile today to confirm:</p>
-
-                <ul>
-                    <li>You're marked <strong>active</strong> if you want to play, or</li>
-                    <li>You're marked <strong>unavailable</strong> if you need to sit next month out</li>
-                </ul>
-
-                <p>If no changes are made, your current status will carry over.</p>
-
-                <p style="text-align: center; margin: 30px 0;">
-                    <a href="https://networthtennis.com/dashboard" class="button">Update Your Status</a>
-                </p>
-
-                <p>Thanks for helping keep things running smoothly!</p>
-
-                <p class="signature">Net Worth Girlies</p>
-            </div>
-            <div class="footer">
-                <p>Net Worth Tennis - East Side LA Women's Tennis League</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    """
-
-
 def get_midmonth_reminder_email_html(player1_name, player2_name, month):
     """
     Mid-month reminder to play your match
@@ -708,43 +649,6 @@ def get_midmonth_reminder_email_html(player1_name, player2_name, month):
     """
 
 
-def get_sitout_confirmation_email_html(player_name, period_label):
-    """Confirmation when player marks themselves as sitting out"""
-    return f"""
-    <!DOCTYPE html>
-    <html>
-    <head>{get_email_styles()}</head>
-    <body>
-        <div class="container">
-            <div class="header">
-                <h1>You're Sitting Out</h1>
-            </div>
-            <div class="content">
-                <p>Hi {player_name},</p>
-
-                <p>This confirms that you're sitting out starting <strong>{period_label}</strong>.</p>
-
-                <p>You won't be assigned any matches until you mark yourself as active again.</p>
-
-                <p>When you're ready to play, just visit your dashboard and click "I'm Back!"</p>
-
-                <p style="text-align: center; margin: 30px 0;">
-                    <a href="https://networthtennis.com/dashboard" class="button">Visit Your Dashboard</a>
-                </p>
-
-                <p>See you when you're back!</p>
-
-                <p class="signature">Net Worth Girlies</p>
-            </div>
-            <div class="footer">
-                <p>Net Worth Tennis - East Side LA Women's Tennis League</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    """
-
-
 def get_admin_skip_email_html(first_name, other_organizer, month):
     """Tells an organizer they are the one sitting out an odd-numbered month"""
     return f"""
@@ -762,41 +666,6 @@ def get_admin_skip_email_html(first_name, other_organizer, month):
                 <p>We have an odd number of players for {month}, so it's your turn to sit out. You don't have a match this month, and there's nothing you need to do.</p>
 
                 <p>You and {other_organizer} take turns when the count is odd. {other_organizer} sits out next time.</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    """
-
-
-def get_rejoin_confirmation_email_html(player_name, eligible_month):
-    """Confirmation when player marks themselves as active again"""
-    return f"""
-    <!DOCTYPE html>
-    <html>
-    <head>{get_email_styles()}</head>
-    <body>
-        <div class="container">
-            <div class="header">
-                <h1>Welcome Back!</h1>
-            </div>
-            <div class="content">
-                <p>Hi {player_name},</p>
-
-                <p>Great news! You're back in the game.</p>
-
-                <p>You'll be eligible for matches starting <strong>{eligible_month}</strong>.</p>
-
-                <p style="text-align: center; margin: 30px 0;">
-                    <a href="https://networthtennis.com/dashboard" class="button">Visit Your Dashboard</a>
-                </p>
-
-                <p>See you on the court!</p>
-
-                <p class="signature">Net Worth Girlies</p>
-            </div>
-            <div class="footer">
-                <p>Net Worth Tennis - East Side LA Women's Tennis League</p>
             </div>
         </div>
     </body>
@@ -838,11 +707,11 @@ def get_admin_alert_email_html(subject, message):
 
 def get_new_signup_email_html(player, rejoined=False):
     """Heads-up to the organizers that someone joined (or re-joined)."""
-    tier = 'Social Butterfly ($45)' if player.get('membership_tier') == 'social_butterfly' else 'Player ($35)'
-    if player.get('reported_paid'):
-        paid = 'Checked "I paid" - check Venmo, then tick Paid on the admin page'
+    from api.membership_rules import MEMBERSHIP_PRICE, long_date
+    if player.get('expires_on'):
+        paid = f'Checked "I paid" (${MEMBERSHIP_PRICE}). Active through {long_date(player["expires_on"])}'
     else:
-        paid = 'Did not check "I paid" yet'
+        paid = 'Checked "I paid", but the membership was not started. Please set it on the admin page'
     slots = [
         ('avail_weekday_early', 'Weekday mornings'), ('avail_weekday_day', 'Weekday daytime'),
         ('avail_weekday_late', 'Weekday evenings'), ('avail_weekend_early', 'Weekend mornings'),
@@ -854,7 +723,6 @@ def get_new_signup_email_html(player, rejoined=False):
         ('Name', player.get('name')),
         ('Email', player.get('email')),
         ('Phone', player.get('phone') or '-'),
-        ('Membership', tier),
         ('Payment', paid),
         ('Availability', availability),
     ]
@@ -924,7 +792,7 @@ def _report_score(pairing):
     return f"{sets[0]}-{sets[1]}, {sets[2]}-{sets[3]}"
 
 
-def get_monthly_report_email_html(report):
+def get_monthly_report_email_html(report, membership):
     """Monthly league report for the organizers (Natalie + Ashley)."""
     s = report['summary']
     period = _esc(report['period'])
@@ -951,12 +819,17 @@ def get_monthly_report_email_html(report):
     month_html = rows(report['standings'][:10], lambda p: (f"#{p['rank']}", p['name'], f"{p['total_games']} games"))
     season_html = rows(report['season_standings'][:10], lambda p: (f"#{p['rank']}", p['name'], f"{p['total_games']} games"))
 
-    def paid_note(p):
-        if p.get('reported_paid'):
-            return 'Says paid - check Venmo'
-        return 'Not yet' if p.get('reported_paid') is False else ''
-    unpaid_html = rows(report['unpaid'], lambda p: (
-        p['name'], 'Social ($45)' if p.get('membership_tier') == 'social_butterfly' else 'Player ($35)', paid_note(p)))
+    from api.membership_rules import RENEWAL_WINDOW_DAYS, long_date
+    members = membership['members']
+    active = [m for m in members if m['status'] == 'active']
+    ending = sorted((m for m in active if m['days_left'] <= RENEWAL_WINDOW_DAYS), key=lambda m: m['expires_on'])
+    expired = [m for m in members if m['status'] == 'expired']
+    todo = [m for m in members if m['status'] in ('review', 'pending')]
+    unverified = [m for m in members if m['payment_confirmed'] and not m['payment_verified']]
+    ending_html = rows(ending, lambda m: (m['name'], long_date(m['expires_on'])))
+    expired_html = rows(expired, lambda m: (m['name'], long_date(m['expires_on'])))
+    todo_html = rows(todo, lambda m: (m['name'], m['review_reason'] or m['status_label']))
+    unverified_html = rows(unverified, lambda m: (m['name'], long_date(m['payment_confirmed_on'])))
 
     return f"""
     <!DOCTYPE html>
@@ -970,7 +843,7 @@ def get_monthly_report_email_html(report):
             <div class="content">
                 <p><strong>{s['reported']} of {s['pairings']}</strong> pairings reported a score
                 ({s['unreported']} not reported), plus {s['extra_matches']} extra match(es).
-                {s['active_members']} active members, {s['unpaid_members']} not marked paid.</p>
+                {len(active)} active members, {len(expired)} expired. The full member list is attached.</p>
 
                 <h3>Results</h3>
                 {results_html}
@@ -984,8 +857,17 @@ def get_monthly_report_email_html(report):
                 <h3>Season standings (top 10)</h3>
                 {season_html}
 
-                <h3>Not marked paid</h3>
-                {unpaid_html}
+                <h3>Memberships ending in the next {RENEWAL_WINDOW_DAYS} days</h3>
+                {ending_html}
+
+                <h3>Expired memberships</h3>
+                {expired_html}
+
+                <h3>Joined or renewed, not checked against Venmo</h3>
+                {unverified_html}
+
+                <h3>Needs an organizer</h3>
+                {todo_html}
 
                 <p style="text-align: center; margin: 30px 0;">
                     <a href="https://www.networthtennis.com/admin" class="button">Open the full report</a>
@@ -1019,6 +901,7 @@ class handler(BaseHTTPRequestHandler):
             "status": "ready" if resend_configured else "not_configured",
             "delivery_mode": delivery_mode(),
             "paused_periods": sorted(PAUSED_PERIODS),
+            "special_cycles": special_cycles_json(),
             "sender": SENDER_EMAIL,
             "reply_to": REPLY_TO_EMAIL,
             "message": "Email system ready (Resend)" if resend_configured else "RESEND_API_KEY not set in environment"
@@ -1082,8 +965,7 @@ class handler(BaseHTTPRequestHandler):
                 return
 
             RUN_TRACKED_ACTIONS = {
-                'send_availability_check',
-                'send_final_reminder',
+                *OPT_IN_ACTIONS,
                 'send_midmonth_reminders',
                 'send_monthly_report',
             }
@@ -1149,43 +1031,35 @@ class handler(BaseHTTPRequestHandler):
                 else:
                     self._send_error(500, result.get('error'))
 
-            elif action == 'send_availability_check':
-                # Send availability check to all players (including paused - they need to know to reactivate!)
+            elif action in OPT_IN_ACTIONS:
                 from api.supabase_http import table
+                from api.league_calendar import cycle_dates
+                from api.membership_emails import opt_in_message, opt_in_recipients
+                from api.membership_rules import league_today
 
-                # Get all players with 'player' tier (excludes 'social_butterfly' and 'admin' tiers)
-                players = table('players').select('id, email, name').eq('membership_tier', 'player').execute()
-
-                if players.error:
-                    self._send_error(500, f"Failed to load players: {players.error}")
-                    return
-                if not players.data:
-                    self._send_success({"message": "No active players to email", "sent": 0})
-                    return
-
-                html = get_availability_check_email_html()
                 period = self._run_period
-
-                messages = [{
-                    'from': SENDER_EMAIL,
-                    'to': [player['email']],
-                    'subject': 'Quick check: are you playing next month?',
-                    'html': html,
-                    'reply_to': REPLY_TO_EMAIL,
-                } for player in players.data]
-                logical_messages = [{
-                    'logical_id': player.get('id') or player['email'],
-                    'recipient_emails': [player['email']],
-                } for player in players.data]
+                if cycle_dates(period)['pairings'] <= league_today():
+                    self._send_error(409, f"Opt-in for {period} has closed; nothing was sent.")
+                    return
+                players, error = opt_in_recipients(table, period, league_today())
+                if error:
+                    self._send_error(500, error)
+                    return
+                if not players:
+                    self._send_success({
+                        "message": f"Every active member has answered for {period}",
+                        "outcome": "already_complete", "sent": 0, "failed": 0,
+                        "reconciliation_required": False, "delivery_summary": {},
+                    })
+                    return
                 result = _deliver_scheduled_batches(
                     action,
                     period,
-                    'availability_check',
-                    logical_messages,
-                    messages,
+                    'opt_in',
+                    [{'logical_id': p['id'], 'recipient_emails': [p['email']]} for p in players],
+                    [opt_in_message(action, p, period) for p in players],
                     run_id=self._run_id,
                 )
-
                 if result['outcome'] == 'pre_send_failure' and strict_mode:
                     self._send_error(
                         500,
@@ -1194,117 +1068,7 @@ class handler(BaseHTTPRequestHandler):
                     )
                     return
                 self._send_success({
-                    "message": f"Processed availability check for {len(players.data)} players",
-                    "sent": result['sent'],
-                    "failed": result['failed'],
-                    "would_send": result.get('would_send', 0),
-                    "outcome": result['outcome'],
-                    "reconciliation_required": result['reconciliation_required'],
-                    "delivery_summary": result['delivery_summary'],
-                    "errors": result['errors'] or None,
-                })
-
-            elif action == 'send_final_reminder':
-                from api.supabase_http import table
-
-                # All players (including paused - they need to know to reactivate!)
-                # Players with 'player' tier only (excludes 'social_butterfly' and 'admin' tiers)
-                players = table('players').select('id, email, name').eq('membership_tier', 'player').execute()
-
-                if players.error:
-                    self._send_error(500, f"Failed to load players: {players.error}")
-                    return
-                if not players.data:
-                    self._send_success({"message": "No players to email", "sent": 0})
-                    return
-
-                html = get_final_reminder_email_html()
-                period = self._run_period
-
-                messages = [{
-                    'from': SENDER_EMAIL,
-                    'to': [player['email']],
-                    'subject': 'Last call: update your playing status',
-                    'html': html,
-                    'reply_to': REPLY_TO_EMAIL,
-                } for player in players.data]
-                logical_messages = [{
-                    'logical_id': player.get('id') or player['email'],
-                    'recipient_emails': [player['email']],
-                } for player in players.data]
-                result = _deliver_scheduled_batches(
-                    action,
-                    period,
-                    'final_reminder',
-                    logical_messages,
-                    messages,
-                    run_id=self._run_id,
-                )
-
-                if result['outcome'] == 'pre_send_failure' and strict_mode:
-                    self._send_error(
-                        500,
-                        f"Email delivery failed: {result['errors'][0] if result['errors'] else 'unknown error'}",
-                        extra=result,
-                    )
-                    return
-                self._send_success({
-                    "message": f"Processed final reminder for {len(players.data)} players",
-                    "sent": result['sent'],
-                    "failed": result['failed'],
-                    "would_send": result.get('would_send', 0),
-                    "outcome": result['outcome'],
-                    "reconciliation_required": result['reconciliation_required'],
-                    "delivery_summary": result['delivery_summary'],
-                    "errors": result['errors'] or None,
-                })
-
-            elif action == 'send_availability_check_paused_only':
-                # Send availability check ONLY to paused players (catch-up for those who missed it)
-                from api.supabase_http import table
-
-                # Get paused players with 'player' tier only (excludes 'social_butterfly' and 'admin' tiers)
-                players = table('players').select('id, email, name').eq('is_active', False).eq('membership_tier', 'player').execute()
-
-                if players.error:
-                    self._send_error(500, f"Failed to load players: {players.error}")
-                    return
-                if not players.data:
-                    self._send_success({"message": "No paused players to email", "sent": 0})
-                    return
-
-                html = get_availability_check_email_html()
-                period = self._run_period
-                messages = [{
-                    'from': SENDER_EMAIL,
-                    'to': [player['email']],
-                    'subject': 'Quick check: are you playing next month?',
-                    'html': html,
-                    'reply_to': REPLY_TO_EMAIL,
-                } for player in players.data]
-                logical_messages = [{
-                    'logical_id': player.get('id') or player['email'],
-                    'recipient_emails': [player['email']],
-                } for player in players.data]
-                result = _deliver_scheduled_batches(
-                    action,
-                    period,
-                    'availability_check',
-                    logical_messages,
-                    messages,
-                    run_id=self._run_id,
-                )
-
-                if result['outcome'] == 'pre_send_failure' and strict_mode:
-                    self._send_error(
-                        500,
-                        f"Email delivery failed: {result['errors'][0] if result['errors'] else 'unknown error'}",
-                        extra=result,
-                    )
-                    return
-
-                self._send_success({
-                    "message": f"Processed availability check for {len(players.data)} paused players",
+                    "message": f"Processed {period} opt-in email for {len(players)} members",
                     "sent": result['sent'],
                     "failed": result['failed'],
                     "would_send": result.get('would_send', 0),
@@ -1512,13 +1276,26 @@ class handler(BaseHTTPRequestHandler):
                     self._send_error(500, f"Failed to build report: {report_error}")
                     return
 
-                html = get_monthly_report_email_html(report)
+                from api.membership_store import build_membership_report
+                from api.supabase_http import table
+                membership, report_error = build_membership_report(table)
+                if report_error:
+                    self._send_error(500, f"Failed to build membership report: {report_error}")
+                    return
+
+                html = get_monthly_report_email_html(report, membership)
+                attachment = {
+                    'filename': membership['filename'],
+                    'content': base64.b64encode(membership['csv'].encode('utf-8-sig')).decode(),
+                    'content_type': 'text/csv',
+                }
                 messages = [{
                     'from': SENDER_EMAIL,
                     'to': [recipient],
                     'subject': f'Net Worth Tennis: {period} report',
                     'html': html,
                     'reply_to': REPLY_TO_EMAIL,
+                    'attachments': [attachment],
                 } for recipient in MONTHLY_REPORT_RECIPIENTS]
                 logical_messages = [{
                     'logical_id': recipient,
@@ -1531,6 +1308,7 @@ class handler(BaseHTTPRequestHandler):
                     logical_messages,
                     messages,
                     run_id=self._run_id,
+                    provider_sender=send_attachment_emails,
                 )
 
                 if result['outcome'] == 'pre_send_failure' and strict_mode:

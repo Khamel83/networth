@@ -6,27 +6,17 @@
   },
   "membership": {
     "intro": "Join the league!",
-    "description": "Create your player profile and send your membership fee via Venmo @NCOFFEN (Natalie). If you join after the month has started, you'll be matched in the next month.",
-    "heading": "Membership Options",
+    "description": "Create your player profile and send your membership fee via Venmo @NCOFFEN (Natalie). Join any time: your 12 months start the day you join.",
+    "heading": "Membership",
     "tier1": {
-      "name": "THE PLAYERS",
-      "price": "$35/year",
+      "name": "NET WORTH MEMBER",
+      "price": "$50 for 12 months",
       "features": [
-        "Monthly match assignments",
+        "A match every month you opt in",
         "New website for match coordination + score submission",
         "Two Grand Slam watch parties",
         "Access to additional clinics, training sessions, and events",
         "Access to the WhatsApp community"
-      ]
-    },
-    "tier2": {
-      "name": "THE SOCIAL BUTTERFLIES",
-      "price": "$45/year",
-      "features": [
-        "Two Grand Slam watch parties",
-        "Access to additional clinics, training sessions, and events",
-        "Access to the WhatsApp community",
-        "No matches included in this tier"
       ]
     },
     "cta": "Join Us!"

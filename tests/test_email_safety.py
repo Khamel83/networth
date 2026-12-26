@@ -131,7 +131,7 @@ def test_email_status_exposes_delivery_mode(monkeypatch):
 
     payload = json.loads(instance.wfile.write.call_args[0][0].decode())
     assert payload['delivery_mode'] == 'disabled'
-    assert payload['paused_periods'] == ['December 2026', 'January 2027']
+    assert payload['paused_periods'] == ['December 2026']
 
 
 def test_provider_send_calls_are_only_in_email_module():
@@ -186,12 +186,12 @@ def test_arbitrary_send_action_requires_cron_secret(monkeypatch):
     send_email.assert_not_called()
 
 
-def test_paused_player_bulk_action_requires_cron_secret(monkeypatch):
+def test_opt_in_bulk_action_requires_cron_secret(monkeypatch):
     monkeypatch.setenv('CRON_SECRET', 'cron-secret')
     from api.email import handler
 
     instance = _handler_request(handler, {
-        'action': 'send_availability_check_paused_only',
+        'action': 'send_opt_in_invitation',
     })
 
     with patch('api.supabase_http.table') as table:

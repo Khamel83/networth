@@ -36,12 +36,8 @@
     "membershipTier": {
       "heading": "Membership Type",
       "player": {
-        "label": "Player - $35",
+        "label": "Membership - $50 for 12 months",
         "description": "Monthly match assignments plus access to all league events and community."
-      },
-      "socialButterfly": {
-        "label": "Social Butterfly - $45",
-        "description": "All the social events and community, with no matches assigned."
       }
     },
     "availability": {
@@ -79,14 +75,6 @@
   "dashboard": {
     "pageTitle": "My Profile",
     "sections": {
-      "sitOut": {
-        "heading": "Match Status",
-        "activeLabel": "You're active for matches",
-        "pausedLabel": "You're sitting out",
-        "sitOutButton": "Sit Out This Month",
-        "rejoinButton": "I'm Back!",
-        "sitOutHelp": "Clicking this button pauses match assignments until you click back in. If you rejoin mid-month, you'll be assigned starting the following month. You'll receive email confirmations for each month you're paused."
-      },
       "myInfo": {
         "heading": "My Info",
         "fields": {
@@ -114,20 +102,13 @@
         "heading": "Match History",
         "noMatchesMessage": "No matches played yet"
       }
-    },
-    "socialButterfly": {
-      "heading": "Social Butterfly",
-      "description": "You're enjoying the events and community without match assignments.",
-      "upgradeButton": "I want to start playing!",
-      "upgradeHelp": "Clicking this button adds you to the match queue for the following month. If you need to sit out in the future, be sure to return to your profile and update your status before each month's match assignments."
     }
   },
   "profile": {
     "pageTitle": "Player Profile",
     "memberSince": "Member since",
     "tier": {
-      "player": "Player",
-      "socialButterfly": "Social Butterfly"
+      "player": "Player"
     },
     "stats": {
       "gamesWon": "Games Won",

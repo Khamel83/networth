@@ -21,7 +21,7 @@ unresolved outcomes must fail loudly and require reconciliation. Status,
 welcome, or availability emails never prove that match picks were delivered.
 The only exception is an exact month in `PAUSED_PERIODS`
 (`api/league_calendar.py`), added on an organizer's explicit decision. December
-2026 is paused and January 2027 is held; see `RUNBOOK.md`.
+2026 is paused; see `RUNBOOK.md`.
 
 ---
 
@@ -30,7 +30,7 @@ The only exception is an exact month in `PAUSED_PERIODS`
 ### To change colors/copy/branding:
 - Website CSS: Variables at top of each `public/*.html` file
 - Logo: animated sparkle `public/logo.webp` (hero/page logos) and `public/logo-small.webp` (headers/footers), with `*-still.webp` served via `<picture>` to `prefers-reduced-motion` users; static `public/favicon.png` and `public/apple-touch-icon.png`. All cut from the crystal tennis-ball GIF as transparent circles
-- Email templates: `api/email.py` (all 11 templates with inline styles)
+- Email templates: `api/email.py` and `api/membership_emails.py` (inline styles)
 
 ### To add a player:
 Players self-register via join page → immediately active → can log in right away
@@ -51,7 +51,8 @@ Players self-register via join page → immediately active → can log in right 
 - `api/email_delivery.py` - Canonical delivery ledger and stable-key reconciliation
 - `api/email_policy.py` - Disabled-by-default delivery and protected-action policy
 - `api/join.py` - Player registration (handles re-registration of inactive accounts)
-- `api/admin.py` - Admin dashboard API (approve/reject/pause players, payment tracking)
+- `api/membership.py` - A member's own membership, "I paid", and monthly opt-in (session or signed email link)
+- `api/admin.py` - Admin dashboard API (members, memberships, payments, scores)
 - `api/auth.py` - Password-based authentication + reset token flow
 - `api/profile.py` - Profile viewing and updates (includes auto-save for availability)
 - `api/supabase_http.py` - Custom Supabase REST client (lightweight alternative to SDK)
@@ -78,16 +79,16 @@ Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to t
   It returns `[]` with HTTP 201 for DDL. Use `begin; ...; commit;` for data fixes so they are all or nothing.
 - **Verify after DDL:** `select proname from pg_proc where proname = '<function>'`.
 - **Move a score to another month:** inside one transaction run `select admin_delete_match_score('<match id>')`, then insert the match in the right month (the insert trigger credits games and closes the pairing).
-- Applied so far: 06, 07 (earlier), 08 `admin_delete_match_score` (November 3, 2026).
+- Applied so far: 06, 07 (earlier), 08 `admin_delete_match_score` (November 3, 2026), 09 `close_anon_read` (December 23, 2026). 10 `memberships_2027` (December 25, 2026).
 
 ## Admin Dashboard (`/admin`)
 
 ### Features:
-- **Stats row**: Removed, Players, Social, Active, Paused, Matches counts
+- **Stats row**: Removed, Active, Ending soon, Expired, Needs review, Opted in, Matches
 - **Pairings & Scores**: Month picker (last 12 months); each pairing shows its score or "Not reported" with Enter score / Edit; "+ Record a match" for extra matches
-- **Monthly Report**: Month picker (defaults to last month), results, unreported pairings, standings, unpaid members; CSV download and Print
+- **Monthly Report**: Month picker (defaults to last month), results, unreported pairings, standings; CSV download and Print
 - **Removed Members**: Collapsed list of inactive accounts with Restore. Signups are active immediately, so inactive = removed by an admin (not "pending")
-- **All Members**: Searchable table with Paid checkbox, tier badge, status, Edit and Remove
+- **Members**: Filter (active, ending, expired, new, renewed, not verified, needs review, opted in), search, CSV download; Edit has dates, payments and opt-in
 - **Generate Pairings**: Manual trigger for monthly pairing generation
 
 ### Admin score rules:
@@ -99,17 +100,22 @@ Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to t
 - `migrations/07_close_pairing_on_match_insert.sql` closes the pairing in the same transaction as the match INSERT (and adds `match_assignments.match_id` if missing — the base schema file doesn't declare it). Until it's applied, the dashboard's outstanding list hides any pairing whose match already exists, and admin views count it as reported
 - Admin page never puts member names into inline `onclick` JS: buttons carry `data-member-action` + row index and a delegated listener looks the member up
 
-### Payment Tracking:
-- `has_paid` boolean in database
-- Checkbox in admin table auto-saves on click
-- Admin-only (no effect on matching - tracking only)
+### Memberships (2027; `api/membership_rules.py` holds every setting):
+- One paid membership: $50 for a rolling 12 months. `memberships.expires_on` is the last active day. No social tier; old social accounts keep `membership_tier = 'social_butterfly'` and are never matched until they pay or an organizer sets dates
+- **Honor system (organizer decision):** a member's own "I paid" starts or extends the term at once, with no approval. `membership_payments` keeps one row per confirmation (`confirmed` = the member said so, `verified` = an organizer checked Venmo, `rejected` = not received; the old dates come back). Always go through the Postgres functions `record_membership_payment` / `reject_membership_payment`
+- Renewal is open from 30 days before the end. Active: 12 months from the current end. Lapsed: 12 months from the payment day
+- **Matches are opt-in by month** (`match_participation`; no row = not playing). Pairings use only members who are active AND opted in, checked when pairings run
+- Month dates live in `api/league_calendar.py` (`cycle_dates`): invitation five days before month end, final reminder on the last day, pairings on the 1st. `SPECIAL_CYCLES` holds one-time dates (January 2027: Dec 31, Jan 3, Jan 4) and each needs its own cron in `biweekly-emails.yml`
+- Standings are annual. `players.total_games` / `matches_played` are the CURRENT season; `start_season(year)` archives them to `season_standings`. A match counts in the year of its month
+- `has_paid`, `reported_paid` and `unavailable_until` are old columns the code no longer reads
 
 ### Admin Actions:
-- `GET /api/admin?action=players` - List all players with has_paid
+- `GET /api/admin?action=players` - List all players
+- `GET /api/admin?action=memberships` - Memberships, payments, opt-ins, and the same rows as CSV
 - `GET /api/admin?action=pairings` - Current month pairings with player details
 - `GET /api/admin?action=pairings&period=September%202026` - Pairings with recorded scores + extra matches
 - `GET /api/admin?action=report&period=...` - Monthly report data
-- `POST /api/admin` with `action: update_payment` - Toggle payment status
+- `POST /api/admin` with `action: record_payment` / `verify_payment` / `unverify_payment` / `reject_payment` / `set_membership_dates` / `set_participation` - Organizer corrections
 - `POST /api/admin` with `action: record_score` / `update_score` - Enter or correct a score
 - `POST /api/admin` with `action: deactivate` / `activate` - Remove / restore a member
 
@@ -131,12 +137,14 @@ Authentication Flow
     → Subsequent requests pass `Authorization: Bearer {session token}`
 
 Automated Emails (GitHub Actions)
-    → 27th of month: Availability check (Players only, not Social Butterflies)
-    → Last day of month: Final availability reminder (Players only)
+    → Five days before month end: opt-in invitation (active members; personal link, no login)
+    → Last day of month: final reminder to active members with no answer
     → 1st of month: Generate pairings + send match emails (Players only)
     → 15th of month: Mid-month reminder for pending matches
     → 2nd of month: Monthly report for last month → Natalie + Ashley only
-      (separate workflow: .github/workflows/monthly-report.yml)
+      with the member list attached as CSV (separate workflow: .github/workflows/monthly-report.yml)
+Daily (Vercel Cron, 17:00 UTC, /api/system?action=membership_daily)
+    → New season in January; renewal emails 30 days, 7 days and 0 days before the end, and once after it
 ```
 
 ---
@@ -162,17 +170,17 @@ Automated Emails (GitHub Actions)
 - All scheduled responses include `outcome`, `delivery_summary`, and `reconciliation_required`
 - `email_log` is retained only as a legacy migration source until its row counts are verified
 
-### 10 Email Templates (in api/email.py)
+### Email Templates (api/email.py; opt-in and renewal ones in api/membership_emails.py)
 
 | Email | Trigger | Subject | Notes |
 |-------|---------|---------|-------|
-| Welcome | Signup via `/join` | Welcome to Net Worth Tennis! | Shows $35 or $45 based on tier |
+| Welcome | Signup via `/join` | Welcome to Net Worth Tennis! | Shows the last day of the membership |
 | Match Assignment | Pairing generation | {Player1}, meet {Player2} - You're matched for {Month}! | Players only |
-| Availability Check | Cron (27th) | Quick check: are you playing next month? | All Players (active + paused), not Social Butterflies |
-| Final Reminder | Cron (last day) | Last call: update your playing status | All Players (active + paused), not Social Butterflies |
+| Opt-In Invitation | Cron (5 days before month end) | Do you want to play in {Month}? | Active members with no answer yet |
+| Final Opt-In Reminder | Cron (last day) | Last call: want to play in {Month}? | Active members with no answer yet |
+| Renewal Reminder / Expired | Daily job | Your Net Worth Tennis membership ends soon / ends today / has ended | One per stage and end date |
+| Renewal Confirmation | Member checks "I paid" to renew | You're renewed! Net Worth Tennis membership | |
 | Mid-Month Reminder | Cron (15th) | Friendly reminder to play your {Month} match | |
-| Sit-Out Confirmation | Player pauses | You're sitting out {Month} | |
-| Rejoin Confirmation | Player rejoins | Welcome back! You're in for {Month} | |
 | Admin Alert | Health check failure / Bug report | Net Worth Alert: {subject} | Goes to admin emails |
 | New Signup Notice | Signup/re-join via `/join` | New signup: {Name} / Re-joined: {Name} | Only `ORGANIZER_EMAILS` (Natalie + Ashley), never the new member; live delivery only; best-effort, never blocks signup |
 | Watchdog Alert | Vercel Cron daily (only if a problem) + all-clear on the 3rd | Net Worth: N problem(s) need attention | Only `ADMIN_EMAIL` (owner); requires live delivery |
@@ -188,12 +196,14 @@ players
   - rank, total_games, matches_played
   - is_active (true for new signups, no approval needed)
   - is_admin (boolean - league admins like Ashley, Natalie, Khamel)
-  - unavailable_until (pause feature)
   - avail_weekday_early/day/late, avail_weekend_early/day/late
   - favorite_players, avatar_url
-  - membership_tier (player | social_butterfly | admin)
-  - has_paid (boolean, for admin payment tracking)
-  - reported_paid, reported_paid_at (member's own "I paid" checkbox at signup)
+  - membership_tier (player | social_butterfly (old) | admin)
+
+memberships - player_id, start_date, expires_on (last active day), needs_review, review_reason
+membership_payments - one row per payment confirmation, with the term it paid for
+match_participation - player_id + period_label, opted_in, source (email/dashboard/admin)
+season_state, season_standings - current season; totals of other seasons
 
 matches
   - player1_id, player2_id
@@ -339,19 +349,19 @@ the database assignments plus provider/ledger outcome.
 
 ### Hobby plan limit: 12 serverless functions max
 
-Current count: 10 (2 slots available for future features)
+Current count: 11 (1 slot available for future features)
 ```
 api/admin.py      api/auth.py       api/email.py
-api/join.py       api/matches.py    api/pairings.py
-api/players.py    api/profile.py    api/system.py
-api/upload.py
+api/join.py       api/matches.py    api/membership.py
+api/pairings.py   api/players.py    api/profile.py
+api/system.py     api/upload.py
 ```
 Utility modules in `api/` (no handler, don't count toward limit):
 - `api/supabase_http.py` - Custom Supabase REST client
 - `api/reliability.py` - Automation preflight helpers
 - `api/sentry_init.py` - Sentry initialization
-- `api/draft_review.py` - Temporary: organizer replies from `/draft-2027` (TODO D-1)
 - `api/watchdog.py` - Daily independent job/email checks (called by `api/system.py`)
+- `api/membership_rules.py`, `api/membership_store.py`, `api/membership_emails.py`, `api/league_calendar.py` - Membership rules, data, emails + daily job, month dates
 - `api/__init__.py` - Package init
 
 CI check uses `grep -rl "class handler" api/*.py` — counts only files with a real Vercel handler. New utility modules added to `api/` will NOT trip the check unless they define `class handler`.
@@ -417,7 +427,7 @@ players.map((player, index) => {
 ```
 The API returns players ordered by `total_games DESC NULLS LAST`, so position IS the rank.
 
-### 9. Paused Players Never Get Reactivation Reminders
+### 9. (Before 2027) Paused Players Never Get Reactivation Reminders
 **Symptom:** Players who pause never receive availability emails, so they have no way to know they need to reactivate
 **Cause:** Email queries filtered by `is_active = true`, excluding paused players
 **Fix:** Include all Players (active + paused) in availability emails, but filter by `membership_tier = 'player'` to exclude admins and Social Butterflies

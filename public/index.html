@@ -320,6 +320,8 @@
             margin-bottom: var(--space-lg);
         }
 
+        .tiers-grid.tiers-grid-single { grid-template-columns: minmax(0, 480px); justify-content: center; }
+
         .tier-card {
             background: var(--card-bg-solid);
             color: var(--text-dark);
@@ -942,32 +944,21 @@
         <div class="membership">
             <div class="membership-intro">
                 <h2>Join the league!</h2>
-                <p>Create your player profile and send your membership fee via Venmo @NCOFFEN (Natalie). If you join after the month has started, you'll be matched in the next month.</p>
+                <p>Create your player profile and send your membership fee via Venmo @NCOFFEN (Natalie). Join any time: your 12 months start the day you join.</p>
             </div>
 
-            <h3 style="text-align: center; font-family: var(--font-display); font-size: 1.3rem; margin-bottom: var(--space-lg); color: var(--text-white);">Membership Options</h3>
+            <h3 style="text-align: center; font-family: var(--font-display); font-size: 1.3rem; margin-bottom: var(--space-lg); color: var(--text-white);">Membership</h3>
 
-            <div class="tiers-grid">
+            <div class="tiers-grid tiers-grid-single">
                 <div class="tier-card">
-                    <p class="tier-name">Tier 1: The Players</p>
-                    <p class="tier-price">$35/year</p>
+                    <p class="tier-name">Net Worth Member</p>
+                    <p class="tier-price">$50 for 12 months</p>
                     <ul class="tier-features">
-                        <li>Monthly match assignments</li>
+                        <li>A match every month you opt in</li>
                         <li>New website for match coordination + score submission</li>
                         <li>Two Grand Slam watch parties</li>
                         <li>Access to additional clinics, training sessions, and events</li>
                         <li>Access to the WhatsApp community</li>
-                    </ul>
-                </div>
-
-                <div class="tier-card">
-                    <p class="tier-name">Tier 2: The Social Butterflies</p>
-                    <p class="tier-price">$45/year</p>
-                    <ul class="tier-features">
-                        <li>Two Grand Slam watch parties</li>
-                        <li>Access to additional clinics, training sessions, and events</li>
-                        <li>Access to the WhatsApp community</li>
-                        <li>No matches included in this tier</li>
                     </ul>
                 </div>
             </div>
@@ -1038,14 +1029,13 @@
         </div>
 
         <div class="extra-info animate-on-scroll">
-            <h3>Need to Take a Month Off?</h3>
-            <p>Life happens. If you need to sit out for a month (or more), you can toggle your availability directly in your player dashboard.</p>
+            <h3>Play When You Want</h3>
+            <p>You choose each month. You're only matched when you opt in.</p>
             <ul>
-                <li>Simply mark yourself as unavailable for the upcoming month</li>
-                <li>You'll receive a reminder at the end of each month to update your availability</li>
-                <li>Toggling off ensures you won't be assigned a match while you're away</li>
+                <li>Five days before the month ends, we email you a button for next month. One tap and you're in, no login needed</li>
+                <li>You can also opt in or withdraw on your dashboard until the day before matches go out</li>
+                <li>Skipping a month? Do nothing. Your membership and match history stay as they are</li>
             </ul>
-            <p style="margin-top: var(--space-md);">We ask everyone to please be thoughtful about updating their availability so match assignments stay smooth for the whole league.</p>
         </div>
     </section>
 
@@ -1230,7 +1220,7 @@
                 const response = await fetch('/api/players');
                 const data = await response.json();
                 if (data.success && data.players && data.players.length > 0) {
-                    // Only show Players (not Social Butterflies) in rankings
+                    // Older non-playing accounts are not ranked
                     // API returns players sorted by total_games DESC - use that order
                     const activePlayers = data.players
                         .filter(p => p.membership_tier !== 'social_butterfly');

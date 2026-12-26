@@ -1,3 +1,11 @@
+## 2027 memberships released — December 25, 2026
+
+Ashley approved on December 25, 2026, 4:04 PM PT, through the owner. The release has $50 rolling memberships, one-tap Venmo renewal, monthly opt-in, renewal emails, annual standings, admin tools and the CSV report. It removes the January hold and the temporary draft page.
+
+Production: migration 09 (December 23) and migration 10 (December 25; 54 members: 52 with dates, the 2 social members without, none to review). Rehearsed first in a rolled-back transaction. No email was sent and no workflow was run by hand.
+
+Next checks: December 30, the organizers send their announcement (the site does not send it). December 31, automatic invitations and renewal emails. January 3, final reminder. January 4, pairings: match emails must equal pairings. The watchdog emails the owner if one of these does not run. To go back: RUNBOOK, "2027 Memberships: Release Order".
+
 ## Organizer report recovery — December 3, 2026
 
 The report workflow runs at 17:17 UTC on the 2nd (9:17 AM PST, 10:17 AM PDT); GitHub schedules ignore a `timezone` key, so it was removed (December 18, 2026). The Vercel watchdog can submit a report on days 3–9 if there is no job or delivery record. Both paths use the same database lock and report endpoint. The watchdog checks that Resend accepted both emails. It leaves partial or uncertain delivery for review. Automatic recovery excludes November 2026 and skips reports for paused months.

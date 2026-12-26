@@ -7,13 +7,14 @@ and the existing post-validation email path.
 from http.server import BaseHTTPRequestHandler
 import json
 import os
-from datetime import datetime, date
+from datetime import datetime
 
 # Initialize Sentry for error tracking
 from api.sentry_init import init_sentry
 from api.reliability import preflight, try_start_run, append_event, update_run
 from api.matching import build_pairing_plan
-from api.league_calendar import is_paused_period
+from api.league_calendar import cycle_dates, is_paused_period
+from api.membership_rules import is_active_on, league_today
 from api.email_delivery import (
     build_delivery_rows,
     deliver_batch,
@@ -102,22 +103,9 @@ def is_player_available(player):
     if 'test' in _email and '@test.' in _email:
         return False
 
-    # Social Butterflies are never included in matching
+    # Legacy social accounts are never included in matching
     if player.get('membership_tier') == 'social_butterfly':
         return False
-
-    unavailable_until = player.get('unavailable_until')
-    if unavailable_until:
-        if isinstance(unavailable_until, str):
-            try:
-                unavailable_date = datetime.fromisoformat(unavailable_until.replace('Z', '+00:00')).date()
-            except ValueError:
-                unavailable_date = datetime.strptime(unavailable_until, '%Y-%m-%d').date()
-        else:
-            unavailable_date = unavailable_until
-
-        if unavailable_date > date.today():
-            return False
 
     return True
 
@@ -162,6 +150,23 @@ def _ashley_sat_out_last(natalie_id, ashley_id, all_assignments, period_label):
         if natalie_played != ashley_played:
             return natalie_played
     return True
+
+
+def split_by_eligibility(players, memberships, answers, today):
+    """(in the pool, opted in but membership not active, did not opt in).
+
+    Checked when pairings run, not when the member opted in: a membership that
+    ended in between leaves the member out.
+    """
+    pool, lapsed, not_in = [], [], []
+    for player in players:
+        if not answers.get(player['id']):
+            not_in.append(player)
+        elif is_active_on(memberships.get(player['id']), today):
+            pool.append(player)
+        else:
+            lapsed.append(player)
+    return pool, lapsed, not_in
 
 
 def generate_pairings(players, blocked_pairs, all_assignments, all_matches, period_label=None):
@@ -427,7 +432,8 @@ class handler(BaseHTTPRequestHandler):
                     self._send_error(400, 'period_label required for clear_period')
                     return
                 # Clear FK references and run lock before deleting assignments
-                table('email_delivery_log').delete().eq('period_label', period_label).execute()
+                # Match emails only: this month's opt-in invitations share the label
+                table('email_delivery_log').delete().eq('action', 'generate_pairings').eq('period_label', period_label).execute()
                 table('automation_runs').delete().eq('action', 'generate_pairings').eq('period_label', period_label).execute()
                 del_resp = table('match_assignments').delete().eq('period_label', period_label).execute()
                 if del_resp.error:
@@ -443,6 +449,16 @@ class handler(BaseHTTPRequestHandler):
 
             if is_paused_period(period_label):
                 self._send_error(409, f"{period_label} is paused: the league has no matches that month.")
+                return
+
+            try:
+                pairings_on = cycle_dates(period_label)['pairings']
+            except ValueError:
+                self._send_error(400, "period_label must look like 'January 2027'")
+                return
+            if league_today() < pairings_on and not dry_run:
+                self._send_error(409, f"Members can still opt in for {period_label}. "
+                                      f"Pairings open on {pairings_on.strftime('%B')} {pairings_on.day}.")
                 return
 
             run_id, lock_error = try_start_run('generate_pairings', period_label, {
@@ -467,7 +483,7 @@ class handler(BaseHTTPRequestHandler):
             # 1. Get all active Players (exclude Social Butterflies and admin)
             admin_email = os.environ.get('ADMIN_EMAIL', 'khamel@khamel.com')
             players_resp = table('players')\
-                .select('id, name, email, phone, skill_level, rank, is_active, unavailable_until, membership_tier, avail_weekday_early, avail_weekday_day, avail_weekday_late, avail_weekend_early, avail_weekend_day, avail_weekend_late, available_morning, available_afternoon, available_evening')\
+                .select('id, name, email, phone, skill_level, rank, is_active, membership_tier, avail_weekday_early, avail_weekday_day, avail_weekday_late, avail_weekend_early, avail_weekend_day, avail_weekend_late, available_morning, available_afternoon, available_evening')\
                 .eq('is_active', True)\
                 .neq('membership_tier', 'social_butterfly')\
                 .neq('email', admin_email)\
@@ -479,7 +495,21 @@ class handler(BaseHTTPRequestHandler):
             if not players_resp.data:
                 self._send_error(500, "No active players found — cannot generate pairings")
                 return
-            players = players_resp.data
+
+            # Only active members who opted in to this month are matched
+            from api.membership_store import load_answers, load_memberships
+            memberships, eligibility_error = load_memberships(table)
+            if not eligibility_error:
+                answers, eligibility_error = load_answers(table, period_label)
+            if eligibility_error:
+                self._send_error(500, eligibility_error)
+                return
+            players, lapsed, not_opted_in = split_by_eligibility(
+                players_resp.data, memberships, answers, league_today())
+            if len(players) < 2:
+                self._send_error(500, f"Only {len(players)} active member(s) opted in to {period_label}; "
+                                      "cannot generate pairings")
+                return
 
             # 2. Get every hard-block feedback row (from "would not play again")
             blocked_resp = _load_all_rows(
@@ -582,6 +612,8 @@ class handler(BaseHTTPRequestHandler):
                     'period': period_label,
                     'pairings': preview,
                     'skipped': [pl['name'] for pl in skipped],
+                    'opted_in_not_active': [pl['name'] for pl in lapsed],
+                    'not_opted_in_count': len(not_opted_in),
                     'forced_repeat_count': len(forced_repeats),
                     'total': len(preview),
                 })
@@ -791,6 +823,8 @@ class handler(BaseHTTPRequestHandler):
                 'email_errors': email_errors if email_errors else None,
                 'players_available': len([p for p in players if is_player_available(p)]),
                 'players_unavailable': len([p for p in players if not is_player_available(p)]),
+                'opted_in_not_active': [p['name'] for p in lapsed],
+                'not_opted_in_count': len(not_opted_in),
                 'players_skipped': [{'name': s['name'], 'reason': 'admin_flex' if is_admin_flex(s) else 'odd_count'} for s in skipped],
                 'pairings': [{
                     'player1': p['player1']['name'],

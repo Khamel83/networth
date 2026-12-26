@@ -177,22 +177,7 @@
             margin-bottom: 0.5rem;
         }
 
-        .player-tier {
-            display: inline-block;
-            font-size: 0.7rem;
-            font-weight: 600;
-            padding: 0.25rem 0.75rem;
-            border-radius: 50px;
-            background: var(--text-white);
-            color: var(--pink);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
 
-        .player-tier.tier-social {
-            background: var(--peach);
-            color: var(--text-dark);
-        }
 
         .player-rank {
             font-size: 0.8rem;
@@ -409,13 +394,11 @@
         // Public review URL: /profiles?preview=1
         const isPreviewMode = new URLSearchParams(window.location.search).get('preview') === '1';
         const samplePlayers = [
-            { id: 'sample-1', name: 'Maya Chen', membership_tier: 'player', rank: 1, total_games: 24 },
-            { id: 'sample-2', name: 'Casey Rivera', membership_tier: 'player', rank: 2, total_games: 21 },
-            { id: 'sample-3', name: 'Jordan Brooks', membership_tier: 'player', rank: 3, total_games: 18 },
-            { id: 'sample-4', name: 'Taylor Morgan', membership_tier: 'player', rank: 4, total_games: 16 },
-            { id: 'sample-5', name: 'Riley Patel', membership_tier: 'player', rank: 5, total_games: 13 },
-            { id: 'sample-6', name: 'Avery Williams', membership_tier: 'social_butterfly' },
-            { id: 'sample-7', name: 'Quinn Davis', membership_tier: 'social_butterfly' },
+            { id: 'sample-1', name: 'Maya Chen', rank: 1, total_games: 24 },
+            { id: 'sample-2', name: 'Casey Rivera', rank: 2, total_games: 21 },
+            { id: 'sample-3', name: 'Jordan Brooks', rank: 3, total_games: 18 },
+            { id: 'sample-4', name: 'Taylor Morgan', rank: 4, total_games: 16 },
+            { id: 'sample-5', name: 'Riley Patel', rank: 5, total_games: 13 },
         ];
 
         function isLoggedIn() {
@@ -438,25 +421,13 @@
                 return;
             }
 
-            // Sort by rank (players with rank first, then social butterflies)
-            const sortedPlayers = players.sort((a, b) => {
-                    // Players come before social butterflies
-                    const aIsPlayer = a.membership_tier !== 'social_butterfly';
-                    const bIsPlayer = b.membership_tier !== 'social_butterfly';
-                    if (aIsPlayer && !bIsPlayer) return -1;
-                    if (!aIsPlayer && bIsPlayer) return 1;
-                    // Within same tier, sort by rank
-                    return (a.rank || 999) - (b.rank || 999);
-                });
+            const sortedPlayers = players.sort((a, b) => (a.rank || 999) - (b.rank || 999));
 
                 playersGrid.innerHTML = sortedPlayers.map(player => {
-                    const isSocial = player.membership_tier === 'social_butterfly';
                     const avatarHtml = player.avatar_url
                         ? `<img src="${player.avatar_url}" alt="${player.name}">`
                         : `<span class="tennis-ball">🎾</span>`;
-                    const tierClass = isSocial ? 'tier-social' : '';
-                    const tierText = isSocial ? 'Social' : 'Player';
-                    const rankHtml = !isSocial && player.rank ? `<p class="player-rank">#${player.rank} · ${player.total_games || 0} games</p>` : '';
+                    const rankHtml = player.rank ? `<p class="player-rank">#${player.rank} · ${player.total_games || 0} games</p>` : '';
 
                     return `
                         <a href="/profile?id=${player.id}" class="player-card">
@@ -464,7 +435,6 @@
                                 ${avatarHtml}
                             </div>
                             <h3 class="player-name">${player.name}</h3>
-                            <span class="player-tier ${tierClass}">${tierText}</span>
                             ${rankHtml}
                         </a>
                     `;

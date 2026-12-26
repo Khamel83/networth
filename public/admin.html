@@ -283,19 +283,32 @@
             border: 1px solid var(--error-red);
         }
 
-        .tier-badge {
-            display: inline-block;
-            font-size: 0.65rem;
-            padding: 0.2rem 0.4rem;
-            border-radius: 4px;
-            background: rgba(255, 255, 255, 0.1);
-            color: var(--text-muted);
+
+
+        .edit-membership {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--card-border);
         }
 
-        .tier-social {
-            background: rgba(209, 101, 164, 0.2);
-            color: #f0abf0;
+        .edit-membership h4 { margin: 1.25rem 0 0.75rem; }
+        .edit-membership h4:first-child { margin-top: 0; }
+        .edit-membership input[type="date"] { color-scheme: dark; }
+        .payment-list { list-style: none; margin-bottom: 1rem; }
+
+        .payment-list li {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid var(--card-border);
+            font-size: 0.85rem;
         }
+
+        .payment-list .payment-buttons { display: flex; gap: 0.5rem; }
+        .opt-in-check { margin-top: 1.25rem; }
 
         /* Action buttons */
         .btn-action {
@@ -797,20 +810,24 @@
                 <p class="stat-value" id="stat-pending">-</p>
             </div>
             <div class="stat-card">
-                <p class="stat-label">Players</p>
-                <p class="stat-value" id="stat-players">-</p>
-            </div>
-            <div class="stat-card">
-                <p class="stat-label">Social</p>
-                <p class="stat-value" id="stat-social">-</p>
-            </div>
-            <div class="stat-card">
                 <p class="stat-label">Active</p>
                 <p class="stat-value" id="stat-active">-</p>
             </div>
             <div class="stat-card">
-                <p class="stat-label">Paused</p>
-                <p class="stat-value" id="stat-paused">-</p>
+                <p class="stat-label">Ending soon</p>
+                <p class="stat-value" id="stat-ending">-</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Expired</p>
+                <p class="stat-value" id="stat-expired">-</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Needs review</p>
+                <p class="stat-value" id="stat-review">-</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Opted in</p>
+                <p class="stat-value" id="stat-opted-in">-</p>
             </div>
             <div class="stat-card">
                 <p class="stat-label">Matches</p>
@@ -845,7 +862,7 @@
                 <div class="admin-actions-grid">
                     <div class="admin-action-item">
                         <h4>Generate Monthly Pairings</h4>
-                        <p>Creates match pairings and sends emails to all paired players. Runs automatically on the 1st of each month - only use this for manual triggers.</p>
+                        <p>Pairs active members who opted in, and sends the match emails. Runs automatically after opt-in closes. Only use this for manual triggers.</p>
                         <button class="btn-admin-action" id="generate-pairings-btn" onclick="generatePairings()">
                             Generate Pairings
                         </button>
@@ -889,9 +906,25 @@
         <section class="section">
             <div class="section-card">
                 <div class="section-header">
-                    <h2 class="section-title">All Members</h2>
-                    <input type="text" class="search-box" id="search-input" placeholder="Search members...">
+                    <h2 class="section-title">Members</h2>
+                    <div class="header-controls">
+                        <select class="period-select" id="member-filter" aria-label="Show members" onchange="applyMemberFilter()">
+                            <option value="all">All members</option>
+                            <option value="active">Active</option>
+                            <option value="ending">Ending in 30 days</option>
+                            <option value="expired">Expired</option>
+                            <option value="new">New</option>
+                            <option value="renewed">Renewed</option>
+                            <option value="unverified">Payment not verified</option>
+                            <option value="review">Needs review</option>
+                            <option value="in">Opted in</option>
+                            <option value="out">Active, not opted in</option>
+                        </select>
+                        <input type="text" class="search-box" id="search-input" placeholder="Search members..." aria-label="Search members">
+                        <button class="btn-action" onclick="downloadMembersCsv()">Download CSV</button>
+                    </div>
                 </div>
+                <p class="score-hint" id="member-count" role="status"></p>
 
                 <div class="table-wrapper">
                     <table class="data-table" id="players-table">
@@ -899,9 +932,9 @@
                             <tr>
                                 <th>Rank</th>
                                 <th>Member</th>
-                                <th class="hide-mobile">Tier</th>
-                                <th class="hide-mobile">Paid</th>
-                                <th>Status</th>
+                                <th>Membership</th>
+                                <th class="hide-mobile">Payment</th>
+                                <th class="hide-mobile" id="opt-in-heading">Opted in</th>
                                 <th class="hide-mobile">Games</th>
                                 <th>Actions</th>
                             </tr>
@@ -938,14 +971,6 @@
                 <div class="form-group">
                     <label>Phone</label>
                     <input type="tel" id="edit-phone" placeholder="(555) 123-4567">
-                </div>
-
-                <div class="form-group">
-                    <label>Membership Tier</label>
-                    <select id="edit-tier">
-                        <option value="player">Player</option>
-                        <option value="social_butterfly">Social Butterfly</option>
-                    </select>
                 </div>
 
                 <div class="availability-section">
@@ -990,8 +1015,38 @@
 
                 <button class="btn" onclick="savePlayer()">Save Changes</button>
 
+                <div id="edit-membership" class="edit-membership">
+                    <h4>Membership</h4>
+                    <p class="score-hint" id="edit-membership-status" role="status"></p>
+                    <div class="score-row">
+                        <div class="form-group">
+                            <label for="edit-start">Start date</label>
+                            <input type="date" id="edit-start">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-expires">Last day</label>
+                            <input type="date" id="edit-expires">
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary" id="edit-dates-btn" onclick="saveMembershipDates()">Save Dates</button>
+
+                    <h4>Payments</h4>
+                    <ul class="payment-list" id="edit-payments"></ul>
+                    <div class="payment-add">
+                        <div class="form-group">
+                            <label for="edit-paid-on">Paid on (if the member didn't renew on the site)</label>
+                            <input type="date" id="edit-paid-on">
+                        </div>
+                        <button class="btn btn-secondary" id="edit-record-btn" onclick="recordPayment()">Record a $50 Payment</button>
+                    </div>
+
+                    <div class="checkbox-item opt-in-check">
+                        <input type="checkbox" id="edit-opt-in" onchange="saveOptIn(this)">
+                        <label for="edit-opt-in" id="edit-opt-in-label">Opted in</label>
+                    </div>
+                </div>
+
                 <div class="quick-actions">
-                    <button class="btn btn-secondary" id="pause-toggle-btn" onclick="togglePause()">Pause</button>
                     <button class="btn btn-danger" id="active-toggle-btn" onclick="toggleActive()">Deactivate</button>
                 </div>
             </div>
@@ -1093,9 +1148,10 @@
                 pendingPlayers = data.players.filter(p => !toBool(p.is_active) && !toBool(p.is_admin));
                 allPlayers = data.players.filter(p => toBool(p.is_active) || toBool(p.is_admin));
 
+                document.getElementById('stat-pending').textContent = pendingPlayers.length;
                 renderPendingPlayers(pendingPlayers);
-                renderPlayers(allPlayers);
-                updateStats(data.players);
+                await loadMemberships();
+                applyMemberFilter();
 
             } catch (err) {
                 showMessage(err.message, 'error');
@@ -1116,13 +1172,11 @@
 
             section.classList.remove('hidden');
             container.innerHTML = players.map((p, i) => {
-                const tierDisplay = p.membership_tier === 'social_butterfly' ? 'Social Butterfly' : 'Player';
                 return `
                     <div class="pending-player">
                         <div class="pending-info">
                             <div class="pending-name">${escapeHtml(p.name)}</div>
                             <div class="pending-email">${escapeHtml(p.email)}</div>
-                            <div class="pending-meta">${tierDisplay}</div>
                         </div>
                         <div class="pending-actions">
                             <button class="btn-approve" data-member-action="restore" data-index="${i}">Restore</button>
@@ -1220,20 +1274,89 @@
             }
         }
 
-        function updateStats(players) {
-            const nonAdmin = players.filter(p => !p.is_admin);
-            const pending = nonAdmin.filter(p => !p.is_active);
-            const approved = nonAdmin.filter(p => p.is_active);
-            const playerTier = approved.filter(p => p.membership_tier !== 'social_butterfly');
-            const socialTier = approved.filter(p => p.membership_tier === 'social_butterfly');
-            const active = playerTier.filter(p => !p.is_paused);
-            const paused = playerTier.filter(p => p.is_paused);
+        // Memberships, payments and opt-ins: the same rows as the CSV
+        let membershipReport = null;
+        let memberById = new Map();
 
-            document.getElementById('stat-pending').textContent = pending.length;
-            document.getElementById('stat-players').textContent = playerTier.length;
-            document.getElementById('stat-social').textContent = socialTier.length;
-            document.getElementById('stat-active').textContent = active.length;
-            document.getElementById('stat-paused').textContent = paused.length;
+        const longDate = iso => iso ? new Date(`${iso}T12:00:00`)
+            .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-';
+
+        async function loadMemberships() {
+            membershipReport = null;
+            memberById = new Map();
+            const response = await fetch('/api/admin?action=memberships', {
+                headers: { 'Authorization': `Bearer ${authToken}` }
+            });
+            const data = await response.json();
+            if (!data.success) {
+                showMessage(`Could not load memberships: ${data.error}`, 'error');
+                return;
+            }
+            membershipReport = data;
+            memberById = new Map(data.members.map(m => [m.id, m]));
+            document.getElementById('opt-in-heading').textContent = `Opted in: ${data.open_cycle}`;
+            const count = filter => data.members.filter(m => MEMBER_FILTERS[filter](m)).length;
+            document.getElementById('stat-active').textContent = count('active');
+            document.getElementById('stat-ending').textContent = count('ending');
+            document.getElementById('stat-expired').textContent = count('expired');
+            document.getElementById('stat-review').textContent = count('review');
+            document.getElementById('stat-opted-in').textContent = count('in');
+        }
+
+        // The month members are answering for right now
+        const optedIn = m => membershipReport.open_cycle === membershipReport.this_month ? m.opted_in_now : m.opted_in_next;
+
+        const MEMBER_FILTERS = {
+            all: () => true,
+            active: m => m.status === 'active',
+            ending: m => m.status === 'active' && m.days_left <= 30,
+            expired: m => m.status === 'expired',
+            new: m => m.payment_kind === 'new',
+            renewed: m => m.payment_kind === 'renewed',
+            unverified: m => Boolean(m.payment_id) && !m.payment_verified,
+            review: m => m.status === 'review' || m.status === 'pending',
+            in: m => optedIn(m),
+            out: m => m.status === 'active' && !optedIn(m),
+        };
+
+        function applyMemberFilter() {
+            const filter = document.getElementById('member-filter').value;
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const shown = allPlayers.filter(p => {
+                const m = memberById.get(p.id);
+                return (filter === 'all' || (m && MEMBER_FILTERS[filter](m)))
+                    && (!query || `${p.name} ${p.email}`.toLowerCase().includes(query));
+            });
+            document.getElementById('member-count').textContent =
+                `${shown.length} ${shown.length === 1 ? 'member' : 'members'}`;
+            renderPlayers(shown);
+        }
+
+        function downloadMembersCsv() {
+            if (!membershipReport) {
+                showMessage('Members not loaded yet', 'error');
+                return;
+            }
+            const a = document.createElement('a');
+            // The byte order mark makes Excel read accents correctly
+            a.href = URL.createObjectURL(new Blob(['\ufeff', membershipReport.csv], { type: 'text/csv' }));
+            a.download = membershipReport.filename;
+            a.click();
+            URL.revokeObjectURL(a.href);
+        }
+
+        function membershipCell(m) {
+            if (!m) return '-';
+            const style = { active: 'status-active', expired: 'status-inactive' }[m.status] || 'status-paused';
+            const label = m.status === 'review' ? 'Needs review' : (m.status === 'pending' ? 'Payment pending' : m.status_label);
+            const when = m.expires_on ? `${m.status === 'expired' ? 'Ended' : 'Through'} ${longDate(m.expires_on)}` : (m.review_reason || '');
+            return `<span class="status-badge ${style}">${label}</span><div class="player-email">${escapeHtml(when)}</div>`;
+        }
+
+        function paymentCell(m) {
+            if (!m || !m.payment_id) return '-';
+            const said = m.payment_confirmed_on ? `By the member ${longDate(m.payment_confirmed_on)}` : 'Entered by an organizer';
+            return `${m.payment_verified ? 'Verified' : 'Not verified'}<div class="player-email">${said}</div>`;
         }
 
         function renderPlayers(players) {
@@ -1246,42 +1369,18 @@
 
             renderedPlayers = players;
             tbody.innerHTML = players.map((p, i) => {
-                let statusBadge = '';
-                if (p.is_admin) {
-                    statusBadge = '<span class="status-badge status-admin">Admin</span>';
-                } else if (!p.is_active) {
-                    statusBadge = '<span class="status-badge status-inactive">Inactive</span>';
-                } else if (p.is_paused) {
-                    statusBadge = '<span class="status-badge status-paused">Paused</span>';
-                } else {
-                    statusBadge = '<span class="status-badge status-active">Active</span>';
-                }
-
-                let tierBadge = '';
-                if (p.membership_tier === 'social_butterfly') {
-                    tierBadge = '<span class="tier-badge tier-social">Social</span>';
-                } else {
-                    tierBadge = '<span class="tier-badge">Player</span>';
-                }
-
-                const paidCheckbox = p.is_admin ? '-' : `
-                    <input type="checkbox"
-                           ${p.has_paid ? 'checked' : ''}
-                           onchange="updatePayment('${p.id}', this.checked)"
-                           style="width: 18px; height: 18px; accent-color: var(--success-green); cursor: pointer;">
-                `;
-
+                const m = memberById.get(p.id);
                 return `
                     <tr>
-                        <td>${p.is_admin ? '-' : (p.membership_tier === 'social_butterfly' ? '-' : '#' + p.rank)}</td>
+                        <td>${m && m.season_rank ? '#' + m.season_rank : '-'}</td>
                         <td>
-                            <div class="player-name">${escapeHtml(p.name)}</div>
+                            <div class="player-name">${escapeHtml(p.name)}${p.is_admin ? ' (admin)' : ''}</div>
                             <div class="player-email">${escapeHtml(p.email)}</div>
                         </td>
-                        <td class="hide-mobile">${tierBadge}</td>
-                        <td class="hide-mobile">${paidCheckbox}</td>
-                        <td>${statusBadge}</td>
-                        <td class="hide-mobile">${p.membership_tier === 'social_butterfly' ? '-' : (p.total_games || 0)}</td>
+                        <td>${membershipCell(m)}</td>
+                        <td class="hide-mobile">${paymentCell(m)}</td>
+                        <td class="hide-mobile">${m ? (optedIn(m) ? 'Yes' : 'No') : '-'}</td>
+                        <td class="hide-mobile">${m ? m.season_games : '-'}</td>
                         <td>
                             <button class="btn-action" data-member-action="edit" data-index="${i}">Edit</button>
                             ${p.is_admin ? '' : `<button class="btn-action" data-member-action="remove" data-index="${i}">Remove</button>`}
@@ -1291,14 +1390,88 @@
             }).join('');
         }
 
-        // Search
-        document.getElementById('search-input').addEventListener('input', (e) => {
-            const query = e.target.value.toLowerCase();
-            const filtered = allPlayers.filter(p =>
-                p.name.toLowerCase().includes(query) ||
-                p.email.toLowerCase().includes(query)
-            );
-            renderPlayers(filtered);
+        document.getElementById('search-input').addEventListener('input', applyMemberFilter);
+
+        // ---------- Membership corrections (in the Edit window) ----------
+        function renderEditMembership() {
+            const m = currentPlayer && memberById.get(currentPlayer.id);
+            document.getElementById('edit-membership').classList.toggle('hidden', !m);
+            if (!m) return;
+            document.getElementById('edit-membership-status').textContent = m.expires_on
+                ? `${m.status_label}. ${m.status === 'expired' ? 'Ended' : 'Runs through'} ${longDate(m.expires_on)}.`
+                : `${m.status_label}. ${m.review_reason || ''}`;
+            document.getElementById('edit-start').value = m.start_date || '';
+            document.getElementById('edit-expires').value = m.expires_on || '';
+            document.getElementById('edit-paid-on').value = membershipReport.as_of;
+            document.getElementById('edit-paid-on').max = membershipReport.as_of;
+            document.getElementById('edit-opt-in').checked = optedIn(m);
+            document.getElementById('edit-opt-in').disabled = m.status !== 'active' && !optedIn(m);
+            document.getElementById('edit-opt-in-label').textContent = `Opted in to ${membershipReport.open_cycle}`;
+            document.getElementById('edit-payments').innerHTML = m.payments.map(pay => {
+                const said = pay.confirmed_on ? `By the member ${longDate(pay.confirmed_on)}` : 'Entered by an organizer';
+                const state = { confirmed: 'not verified', verified: 'verified', rejected: 'not received' }[pay.status];
+                const term = pay.term_end ? `, through ${longDate(pay.term_end)}` : '';
+                const buttons = pay.status === 'rejected' ? '' : `
+                    <span class="payment-buttons">
+                        ${pay.status === 'confirmed'
+                            ? `<button class="btn-action" data-payment-action="verify_payment" data-payment-id="${pay.id}">Verify</button>`
+                            : (pay.confirmed_on ? `<button class="btn-action" data-payment-action="unverify_payment" data-payment-id="${pay.id}">Undo verify</button>` : '')}
+                        ${pay.kind === 'migrated' ? '' : `<button class="btn-action" data-payment-action="reject_payment" data-payment-id="${pay.id}">Not received</button>`}
+                    </span>`;
+                return `<li><span>$${pay.amount}, ${said}, ${state}${term}</span>${buttons}</li>`;
+            }).join('') || '<li>No payments yet</li>';
+        }
+
+        async function membershipAction(body, button) {
+            const player = currentPlayer;
+            if (button) button.disabled = true;
+            try {
+                const response = await fetch('/api/admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
+                    body: JSON.stringify({ player_id: player.id, ...body })
+                });
+                const data = await response.json();
+                if (!data.success) throw new Error(data.error || 'Not saved');
+                await loadMemberships();
+                applyMemberFilter();
+                if (currentPlayer === player) {
+                    renderEditMembership();
+                    document.getElementById('edit-membership-status').textContent += ` ${data.message}.`;
+                }
+            } catch (err) {
+                renderEditMembership();
+                document.getElementById('edit-membership-status').textContent = `Not saved: ${err.message}`;
+                document.getElementById('edit-membership-status').scrollIntoView({ block: 'center' });
+            } finally {
+                if (button) button.disabled = false;
+            }
+        }
+
+        function saveMembershipDates() {
+            membershipAction({
+                action: 'set_membership_dates',
+                start_date: document.getElementById('edit-start').value,
+                expires_on: document.getElementById('edit-expires').value,
+            }, document.getElementById('edit-dates-btn'));
+        }
+
+        function recordPayment() {
+            membershipAction({ action: 'record_payment', paid_on: document.getElementById('edit-paid-on').value },
+                document.getElementById('edit-record-btn'));
+        }
+
+        function saveOptIn(box) {
+            membershipAction({ action: 'set_participation', opted_in: box.checked });
+        }
+
+        document.getElementById('edit-payments').addEventListener('click', (event) => {
+            const btn = event.target.closest('[data-payment-action]');
+            if (!btn) return;
+            const action = btn.dataset.paymentAction;
+            if (action === 'reject_payment'
+                && !confirm('Mark this payment as not received? The membership goes back to its earlier dates.')) return;
+            membershipAction({ action, payment_id: btn.dataset.paymentId }, btn);
         });
 
         // Edit Modal
@@ -1308,7 +1481,6 @@
             document.getElementById('edit-name').value = player.name || '';
             document.getElementById('edit-email').value = player.email || '';
             document.getElementById('edit-phone').value = player.phone || '';
-            document.getElementById('edit-tier').value = player.membership_tier || 'player';
 
             // Set availability checkboxes
             document.getElementById('edit-avail-weekday-early').checked = player.avail_weekday_early || false;
@@ -1319,7 +1491,7 @@
             document.getElementById('edit-avail-weekend-late').checked = player.avail_weekend_late || false;
 
             // Update button labels
-            document.getElementById('pause-toggle-btn').textContent = player.is_paused ? 'Unpause' : 'Pause';
+            renderEditMembership();
             document.getElementById('active-toggle-btn').textContent = player.is_active ? 'Deactivate' : 'Activate';
 
             document.getElementById('edit-modal').classList.remove('hidden');
@@ -1355,7 +1527,6 @@
                         name: document.getElementById('edit-name').value,
                         email: document.getElementById('edit-email').value,
                         phone: document.getElementById('edit-phone').value || null,
-                        membership_tier: document.getElementById('edit-tier').value,
                         ...availability
                     })
                 });
@@ -1363,37 +1534,6 @@
                 const data = await response.json();
                 if (data.success) {
                     showMessage('Member updated!', 'success');
-                    closeEditModal();
-                    loadPlayers();
-                } else {
-                    throw new Error(data.error);
-                }
-            } catch (err) {
-                showMessage(err.message, 'error');
-            }
-        }
-
-        async function togglePause() {
-            if (!currentPlayer) return;
-
-            const action = currentPlayer.is_paused ? 'unpause' : 'pause';
-
-            try {
-                const response = await fetch('/api/admin', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${authToken}`
-                    },
-                    body: JSON.stringify({
-                        action,
-                        player_id: currentPlayer.id
-                    })
-                });
-
-                const data = await response.json();
-                if (data.success) {
-                    showMessage(`Member ${action}d!`, 'success');
                     closeEditModal();
                     loadPlayers();
                 } else {
@@ -1533,34 +1673,6 @@
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Generate Pairings';
-            }
-        }
-
-        // Update payment status
-        async function updatePayment(playerId, hasPaid) {
-            try {
-                const response = await fetch('/api/admin', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${authToken}`
-                    },
-                    body: JSON.stringify({
-                        action: 'update_payment',
-                        player_id: playerId,
-                        has_paid: hasPaid
-                    })
-                });
-
-                const data = await response.json();
-                if (!data.success) {
-                    throw new Error(data.error);
-                }
-                // Silently update - no reload needed
-            } catch (err) {
-                showMessage('Failed to update payment: ' + err.message, 'error');
-                // Reload to reset checkbox state
-                loadPlayers();
             }
         }
 
@@ -1881,8 +1993,6 @@
                     ${statCard('Reported', s.reported)}
                     ${statCard('Not reported', s.unreported)}
                     ${statCard('Extra matches', s.extra_matches)}
-                    ${statCard('Active members', s.active_members)}
-                    ${statCard('Unpaid', s.unpaid_members)}
                 </div>
 
                 <h3 class="sub-title">Results</h3>
@@ -1909,12 +2019,6 @@
                     ${r.season_standings.map(p => `<tr><td>#${p.rank}</td><td>${escapeHtml(p.name)}</td><td>${p.total_games} games</td><td class="hide-mobile">${p.matches_played} matches</td></tr>`).join('')}
                 </tbody></table></div>
 
-                <h3 class="sub-title">Unpaid members</h3>
-                <p class="score-hint">"Paid" is Natalie's check in All Members. "Says paid" is the box the member ticked when joining &mdash; check Venmo, then tick Paid.${r.reported_paid_tracked ? '' : ' (Not tracked yet: run migrations/05_reported_paid.sql in Supabase.)'}</p>
-                ${r.unpaid.length ? `
-                <div class="table-wrapper"><table class="data-table"><tbody>
-                    ${r.unpaid.map(p => `<tr><td>${escapeHtml(p.name)}</td><td class="hide-mobile">${escapeHtml(p.email)}</td><td>${p.membership_tier === 'social_butterfly' ? 'Social ($45)' : 'Player ($35)'}</td><td>${p.reported_paid ? '<span class="status-badge status-active">Says paid</span>' : (p.reported_paid === false ? '<span class="status-badge status-paused">Not yet</span>' : '')}</td></tr>`).join('')}
-                </tbody></table></div>` : '<p class="empty-state">Everyone is marked paid</p>'}
             `;
         }
 
@@ -1945,7 +2049,6 @@
             reportData.extra_matches.forEach(m => rows.push(['Extra match', m.player1_name, m.player2_name, formatScore(m), '']));
             reportData.standings.forEach(p => rows.push([`Games won in ${reportData.period}`, p.name, '', p.total_games, `#${p.rank}, ${p.matches_played} matches`]));
             reportData.season_standings.forEach(p => rows.push(['Season standings (as of today)', p.name, '', p.total_games, `#${p.rank}, ${p.matches_played} matches`]));
-            reportData.unpaid.forEach(p => rows.push(['Unpaid', p.name, '', p.reported_paid ? 'Says paid' : (p.reported_paid === false ? 'Not yet' : ''), p.email]));
             const csv = rows.map(r => r.map(q).join(',')).join('\n');
             const blob = new Blob([csv], { type: 'text/csv' });
             const a = document.createElement('a');

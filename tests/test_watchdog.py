@@ -65,9 +65,9 @@ def healthy_october():
     return {
         'automation_runs': [
             {'action': 'generate_pairings', 'period_label': 'October 2026', 'status': 'succeeded', 'started_at': RECENT},
-            {'action': 'send_final_reminder', 'period_label': 'September 2026', 'status': 'succeeded', 'started_at': '2026-09-30T20:00:00+00:00'},
+            {'action': 'send_opt_in_reminder', 'period_label': 'October 2026', 'status': 'succeeded', 'started_at': '2026-09-30T20:00:00+00:00'},
             {'action': 'send_monthly_report', 'period_label': 'September 2026', 'status': 'succeeded', 'started_at': '2026-10-02T19:00:00+00:00'},
-            {'action': 'send_availability_check', 'period_label': 'September 2026', 'status': 'succeeded', 'started_at': '2026-09-27T20:00:00+00:00'},
+            {'action': 'send_opt_in_invitation', 'period_label': 'October 2026', 'status': 'succeeded', 'started_at': '2026-09-25T20:00:00+00:00'},
         ],
         'match_assignments': [{'id': 1, 'period_label': 'October 2026'}, {'id': 2, 'period_label': 'October 2026'}],
         'email_delivery_log': [
@@ -92,7 +92,7 @@ def test_skipped_pairing_job_is_caught_even_with_github_silent():
     db['match_assignments'] = []
     db['email_delivery_log'] = []
     problems, _ = run_watchdog(fake(db), now=NOW)
-    assert any('October 2026 pairings + match emails (1st) never ran' in p for p in problems)
+    assert any('October 2026 pairings + match emails (due October 1) never ran' in p for p in problems)
     assert any('no October 2026 pairings' in p for p in problems)
 
 
@@ -119,24 +119,18 @@ def test_failed_job_never_fixed_is_reported():
     assert any('September 2026 report to Natalie + Ashley (2nd) did not finish cleanly' in p for p in problems)
 
 
-def test_missing_availability_email_caught_after_the_27th():
-    db = healthy_october()
-    problems, _ = run_watchdog(fake(db), now=datetime(2026, 10, 29, 16, tzinfo=timezone.utc))
-    assert any('October 2026 availability check (27th) never ran' in p for p in problems)
+def test_missing_invitation_is_caught():
+    problems, _ = run_watchdog(fake(healthy_october()), now=datetime(2026, 10, 28, 16, tzinfo=timezone.utc))
+    assert any('November 2026 opt-in invitation (due October 26) never ran' in p for p in problems)
 
 
 def test_expected_jobs_windows():
     names = lambda d: {a for a, _, _ in expected_jobs(d)}
-    assert names(datetime(2026, 10, 1).date()) == {'send_availability_check'}
-    assert names(datetime(2026, 10, 2).date()) == {'generate_pairings', 'send_final_reminder', 'send_availability_check'}
-    assert names(datetime(2026, 10, 6).date()) == {'generate_pairings', 'send_final_reminder', 'send_monthly_report'}
-    assert 'send_monthly_report' in names(datetime(2026, 10, 3).date())
+    assert names(datetime(2026, 10, 1).date()) == {'send_opt_in_invitation', 'send_opt_in_reminder'}
+    assert names(datetime(2026, 10, 2).date()) == {'generate_pairings', 'send_opt_in_reminder'}
+    assert names(datetime(2026, 10, 6).date()) == {'generate_pairings', 'send_opt_in_reminder', 'send_monthly_report'}
     assert names(datetime(2026, 10, 16).date()) == {'send_midmonth_reminders'}
-    assert names(datetime(2026, 2, 28).date()) == {'send_availability_check'}
     assert names(datetime(2026, 10, 12).date()) == set()
-    # January looks back to December of the previous year
-    jan = {(a, p) for a, p, _ in expected_jobs(datetime(2028, 1, 4).date())}
-    assert ('send_final_reminder', 'December 2027') in jan
 
 
 def test_database_error_is_a_problem_not_silence():
@@ -224,12 +218,12 @@ def test_vercel_cron_is_configured_daily():
     assert {'path': '/api/system?action=watchdog', 'schedule': '0 16 * * *'} in config['crons']
 
 
-def test_late_february_availability_check_still_checked_in_march():
-    jobs = {(a, p) for a, p, _ in expected_jobs(datetime(2027, 3, 2).date())}
-    assert ('send_availability_check', 'February 2027') in jobs
-    problems, _ = run_watchdog(fake({'automation_runs': [], 'match_assignments': [], 'email_delivery_log': []}),
-                               now=datetime(2027, 3, 2, 16, tzinfo=timezone.utc))
-    assert any('February 2027 availability check (27th) never ran' in p for p in problems)
+def test_daily_membership_job_is_scheduled_and_watched():
+    from pathlib import Path
+    config = json.loads((Path(__file__).resolve().parents[1] / 'vercel.json').read_text())
+    assert {'path': '/api/system?action=membership_daily', 'schedule': '0 17 * * *'} in config['crons']
+    assert not any(a == 'membership_daily' for a, _ in _actions(2026, 12, 31))
+    assert ('membership_daily', '2026-12-31') in _actions(2027, 1, 1)
 
 
 def test_duplicate_accepted_rows_do_not_hide_a_missing_match_email():
@@ -278,18 +272,22 @@ def test_paused_december_expects_no_december_jobs_or_emails_about_it():
     assert _actions(2026, 12, 16) == set()
 
 
-def test_held_january_expects_nothing_and_february_is_fully_checked():
-    assert _actions(2026, 12, 28) == set()
-    assert _actions(2027, 1, 2) == set()
-    feb2 = _actions(2027, 2, 2)
-    assert ('generate_pairings', 'February 2027') in feb2
-    assert ('send_final_reminder', 'January 2027') in feb2
-    assert ('send_availability_check', 'January 2027') in feb2
+def test_january_2027_is_checked_on_its_own_dates():
+    league = lambda *day: {job for job in _actions(*day) if job[0] != 'membership_daily'}
+    assert league(2026, 12, 28) == set()
+    assert league(2027, 1, 1) == {('send_opt_in_invitation', 'January 2027')}
+    assert league(2027, 1, 3) == {('send_opt_in_invitation', 'January 2027')}   # pairings not due yet
+    assert ('send_opt_in_reminder', 'January 2027') in league(2027, 1, 4)
+    assert ('generate_pairings', 'January 2027') in league(2027, 1, 5)
+    problems, _ = run_watchdog(fake({}), now=datetime(2027, 1, 3, 16, tzinfo=timezone.utc))
+    assert not any('no January 2027 pairings' in p for p in problems)
+    problems, _ = run_watchdog(fake({}), now=datetime(2027, 1, 5, 16, tzinfo=timezone.utc))
+    assert any('no January 2027 pairings' in p for p in problems)
 
 
 def test_other_months_are_not_paused():
     assert ('generate_pairings', 'December 2027') in _actions(2027, 12, 2)
-    assert ('send_availability_check', 'November 2027') in _actions(2027, 11, 28)
+    assert ('send_opt_in_invitation', 'December 2027') in _actions(2027, 11, 28)
 
 
 def test_watchdog_quiet_in_paused_month_with_no_pairings():
@@ -305,12 +303,12 @@ def test_watchdog_flags_pairings_in_paused_month():
     assert any('is paused' in p for p in problems)
 
 
-def test_watchdog_still_alarms_if_february_has_no_pairings():
-    problems, _ = run_watchdog(fake({}), now=datetime(2027, 2, 10, 16, tzinfo=timezone.utc))
-    assert any('no February 2027 pairings' in p for p in problems)
+def test_watchdog_still_alarms_if_january_has_no_pairings():
+    problems, _ = run_watchdog(fake({}), now=datetime(2027, 1, 10, 16, tzinfo=timezone.utc))
+    assert any('no January 2027 pairings' in p for p in problems)
 
 
-RECOVERY_NOW = datetime(2027, 3, 3, 16, tzinfo=timezone.utc)
+RECOVERY_NOW = datetime(2027, 2, 3, 16, tzinfo=timezone.utc)
 
 
 def test_watchdog_recovers_missed_report_and_checks_both_receipts():
@@ -337,21 +335,21 @@ def test_watchdog_recovers_missed_report_and_checks_both_receipts():
             assert status == 200
             assert not any('report to Natalie + Ashley' in problem for problem in data['problems'])
             if minute == 0:
-                assert data['summary']['monthly_report_recovery_period'] == 'February 2027'
-    submit.assert_called_once_with('February 2027')
+                assert data['summary']['monthly_report_recovery_period'] == 'January 2027'
+    submit.assert_called_once_with('January 2027')
     provider.assert_called_once()
     assert len(provider.call_args.args[0]) == 2
 
 
 def test_watchdog_leaves_partial_or_unconfirmed_report_for_review():
-    report_rows = accepted_report('February 2027')
+    report_rows = accepted_report('January 2027')
     report_rows[1]['provider_id'] = None
     submit = Mock()
     db = {'automation_runs': [], 'email_delivery_log': report_rows}
     with patch.dict(os.environ, {'EMAIL_DELIVERY_MODE': 'live'}):
         assert recover_missing_monthly_report(fake(db), RECOVERY_NOW, submit) is None
     db['automation_runs'].append({
-        'action': 'send_monthly_report', 'period_label': 'February 2027',
+        'action': 'send_monthly_report', 'period_label': 'January 2027',
         'status': 'succeeded', 'started_at': RECOVERY_NOW.isoformat(),
     })
     _, data, _ = _call(db, now=RECOVERY_NOW, submit=submit)

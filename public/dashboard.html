@@ -136,7 +136,7 @@
 
         .hidden { display: none !important; }
 
-        /* Match Status Section (Sit Out) - PROMINENT AT TOP */
+        /* Membership + monthly opt-in, at the top */
         .match-status-card {
             background: var(--card-bg);
             backdrop-filter: blur(10px);
@@ -190,61 +190,57 @@
             border: none;
         }
 
-        .btn-sit-out {
-            background: rgba(34, 197, 94, 0.15);
+        .btn-opt-in {
+            background: var(--text-white);
+            color: #a63a78;
+        }
+
+        .btn-opt-in:hover { box-shadow: 0 4px 20px rgba(255, 255, 255, 0.3); }
+
+        .btn-opt-out {
+            background: rgba(255, 255, 255, 0.1);
             color: var(--text-white);
-            border: 1px solid var(--success-green);
+            border: 1px solid var(--card-border);
         }
 
-        .btn-sit-out:hover {
-            background: rgba(34, 197, 94, 0.25);
-        }
+        .btn-opt-out:hover { background: rgba(255, 255, 255, 0.2); }
 
-        .btn-rejoin {
-            background: var(--error-red);
+        .btn-status-toggle:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .status-badge.neutral {
+            background: rgba(255, 255, 255, 0.12);
             color: var(--text-white);
-            border: 1px solid var(--error-red);
-        }
-
-        .btn-rejoin:hover {
-            background: #dc2626;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+            border: 1px solid var(--card-border);
         }
 
         .status-help {
             margin-top: 1rem;
-            font-size: 0.8rem;
-            color: var(--text-muted);
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.85);
             line-height: 1.6;
         }
 
-        /* Social Butterfly Card */
-        .social-butterfly-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(10px);
-            border: 1px solid var(--card-border);
-            border-radius: 16px;
-            padding: 2rem;
-            margin-bottom: 1.5rem;
+        .match-status-lead { line-height: 1.5; margin-bottom: 1rem; }
+        .match-status-lead:last-child { margin-bottom: 0; }
+
+        .renew-step { margin-top: 1rem; }
+
+        .btn-venmo {
+            display: block;
+            padding: 0.875rem;
+            border-radius: 50px;
+            background: #0068c4;
+            color: var(--text-white);
+            font-weight: 600;
+            font-size: 0.9rem;
             text-align: center;
+            text-decoration: none;
         }
 
-        .social-butterfly-card h2 {
-            font-family: var(--font-display);
-            font-size: 1.5rem;
-            margin-bottom: 0.75rem;
-        }
+        .btn-venmo:hover { background: #0059a8; }
 
-        .social-butterfly-card p {
-            color: var(--text-muted);
-            margin-bottom: 1.5rem;
-        }
-
-        .social-butterfly-card .btn {
-            background: var(--text-white);
-            color: var(--pink);
-        }
+        .renew-step .btn-status-toggle, .renew-step .status-help { margin-top: 0.75rem; }
+        #renew-again a { color: var(--text-white); }
 
         /* Stats Row */
         .stats-row {
@@ -937,126 +933,43 @@
                     <div class="admin-player-stats">
                         <span>Rank: <strong id="admin-player-rank">-</strong></span>
                         <span>Games: <strong id="admin-player-games">-</strong></span>
-                        <span>Tier: <strong id="admin-player-tier">-</strong></span>
                         <span id="admin-player-status-text">Active</span>
                     </div>
 
                     <div class="admin-actions">
                         <button class="btn" onclick="adminSavePlayer()">Save</button>
-                        <button class="btn btn-admin-action" id="admin-pause-btn" onclick="adminTogglePause()">Pause</button>
                         <button class="btn btn-admin-action" id="admin-active-btn" onclick="adminToggleActive()">Deactivate</button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Social Butterfly View (hidden by default) -->
-        <div id="social-butterfly-section" class="hidden">
-            <!-- Upgrade Card -->
-            <div class="section-card" style="margin-bottom: 1.5rem; text-align: center;">
-                <h2 class="section-title">Social Butterfly</h2>
-                <p style="color: var(--text-muted); margin-bottom: 1rem;">You're enjoying the events and community without match assignments.</p>
-                <button class="btn btn-primary" onclick="startUpgradeTier()" id="upgrade-tier-btn">I want to start playing!</button>
-                <p class="status-help" style="margin-top: 1rem;">
-                    Clicking this button adds you to the match queue for the following month. If you need to sit out in the future, be sure to return to your profile and update your status before each month's match assignments.
-                </p>
-            </div>
-
-            <!-- My Info Section for Social Butterflies -->
-            <section class="section">
-                <div class="section-card">
-                    <h2 class="section-title">My Info</h2>
-
-                    <div class="form-group">
-                        <label for="sb-email-display">Email</label>
-                        <input type="email" id="sb-email-display" disabled style="opacity: 0.7; cursor: not-allowed;">
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="sb-name-input">Name <span style="color: var(--error-red);">*</span></label>
-                            <input type="text" id="sb-name-input" placeholder="Your name" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="sb-phone-input">Phone Number <span style="color: var(--error-red);">*</span></label>
-                            <input type="tel" id="sb-phone-input" placeholder="(555) 555-5555" required>
-                        </div>
-                    </div>
-
-                    <!-- Favorite Pro Players -->
-                    <div class="form-group" style="margin-top: 1rem;">
-                        <label for="sb-favorite-players-input">Favorite Pro Players</label>
-                        <input type="text" id="sb-favorite-players-input" placeholder="Which pros are you following this season?">
-                    </div>
-
-                    <!-- Availability (greyed out until upgrade) -->
-                    <div class="availability-section" id="sb-availability-section" style="opacity: 0.4; pointer-events: none; margin-top: 1.5rem;">
-                        <h4>My Availability</h4>
-                        <p class="availability-help">Select all times you're typically available for matches</p>
-                        <p style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
-                            Availability is only needed when you start playing
-                        </p>
-                        <div class="availability-grid">
-                            <div class="availability-column">
-                                <h5>Weekdays</h5>
-                                <div class="checkbox-group">
-                                    <div class="checkbox-item">
-                                        <input type="checkbox" id="sb-avail-weekday-early" disabled>
-                                        <label for="sb-avail-weekday-early">Before 9am</label>
-                                    </div>
-                                    <div class="checkbox-item">
-                                        <input type="checkbox" id="sb-avail-weekday-day" disabled>
-                                        <label for="sb-avail-weekday-day">9am - 5pm</label>
-                                    </div>
-                                    <div class="checkbox-item">
-                                        <input type="checkbox" id="sb-avail-weekday-late" disabled>
-                                        <label for="sb-avail-weekday-late">After 5pm</label>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="availability-column">
-                                <h5>Weekends</h5>
-                                <div class="checkbox-group">
-                                    <div class="checkbox-item">
-                                        <input type="checkbox" id="sb-avail-weekend-early" disabled>
-                                        <label for="sb-avail-weekend-early">Before 9am</label>
-                                    </div>
-                                    <div class="checkbox-item">
-                                        <input type="checkbox" id="sb-avail-weekend-day" disabled>
-                                        <label for="sb-avail-weekend-day">9am - 5pm</label>
-                                    </div>
-                                    <div class="checkbox-item">
-                                        <input type="checkbox" id="sb-avail-weekend-late" disabled>
-                                        <label for="sb-avail-weekend-late">After 5pm</label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <button class="btn btn-secondary" onclick="saveSocialButterflyInfo()" id="sb-save-btn">
-                        Save My Info
-                    </button>
-                    <span class="save-feedback" id="sb-save-feedback">Changes saved!</span>
-                </div>
-            </section>
-        </div>
-
         <!-- Player View -->
         <div id="player-section">
-            <!-- Match Status (Sit Out) - TOP OF PAGE -->
-            <div class="match-status-card" id="match-status-card">
+            <!-- Monthly opt-in -->
+            <section class="match-status-card hidden" id="participation-card" aria-labelledby="participation-title">
                 <div class="match-status-header">
-                    <span class="match-status-title">Match Status</span>
-                    <span class="status-badge active" id="status-badge">Active</span>
+                    <h2 class="match-status-title" id="participation-title">Next month</h2>
+                    <span class="status-badge neutral" id="participation-badge"></span>
                 </div>
-                <button class="btn-status-toggle btn-sit-out" id="status-toggle-btn" onclick="togglePause()">
-                    Sit Out This Month
-                </button>
-                <p class="status-help">
-                    Clicking this button pauses match assignments until you click back in. If you rejoin mid-month, you'll be assigned starting the following month. You'll receive email confirmations for each month you're paused.
-                </p>
-            </div>
+                <p class="match-status-lead" id="participation-lead" role="status"></p>
+                <button type="button" class="btn-status-toggle btn-opt-in" id="participation-btn" onclick="toggleParticipation()"></button>
+                <p class="status-help" id="participation-help"></p>
+            </section>
+
+            <!-- Membership -->
+            <section class="match-status-card" id="membership-card" aria-labelledby="membership-title">
+                <div class="match-status-header">
+                    <h2 class="match-status-title" id="membership-title">Membership</h2>
+                    <span class="status-badge neutral" id="membership-badge"></span>
+                </div>
+                <p class="match-status-lead" id="membership-lead" role="status">Loading...</p>
+                <div class="renew-step hidden" id="renew-step">
+                    <a class="btn-venmo" id="renew-venmo" target="_blank" rel="noopener noreferrer">Pay on Venmo</a>
+                    <button type="button" class="btn-status-toggle btn-opt-in hidden" id="renew-retry">I Paid, Finish Renewing</button>
+                </div>
+                <p class="status-help hidden" id="renew-again">You're renewed, thank you! Didn't finish on Venmo? <a id="renew-again-link" target="_blank" rel="noopener noreferrer">Open it again</a>.</p>
+            </section>
 
             <!-- Stats Row -->
             <div class="stats-row" id="stats-row">
@@ -1359,15 +1272,13 @@
                 rank: 10,
                 total_games: 25,
                 matches_played: 3,
-                membership_tier: 'player',
                 avail_weekday_early: false,
                 avail_weekday_day: true,
                 avail_weekday_late: true,
                 avail_weekend_early: false,
                 avail_weekend_day: true,
                 avail_weekend_late: false,
-                phone: '(555) 123-4567',
-                is_paused: false
+                phone: '(555) 123-4567'
             };
         } else {
             const auth = syncAuth();
@@ -1380,168 +1291,14 @@
 
         // Update UI with player info
         document.getElementById('player-name').textContent = player.name || 'Player';
-        document.getElementById('stat-rank').textContent = `#${player.rank || '-'}`;
+        document.getElementById('stat-rank').textContent = player.total_games && player.rank ? `#${player.rank}` : '-';
         document.getElementById('stat-games').textContent = player.total_games || '0';
         document.getElementById('stat-matches').textContent = player.matches_played || '0';
-
-        // Handle tier-specific views
-        function updateTierView(tier) {
-            const playerSection = document.getElementById('player-section');
-            const socialSection = document.getElementById('social-butterfly-section');
-
-            if (tier === 'social_butterfly') {
-                playerSection.classList.add('hidden');
-                socialSection.classList.remove('hidden');
-            } else {
-                playerSection.classList.remove('hidden');
-                socialSection.classList.add('hidden');
-            }
-        }
-
-        // Update Social Butterfly form with profile data
-        function updateSocialButterflyUI(profile) {
-            document.getElementById('sb-email-display').value = profile.email || '';
-            document.getElementById('sb-name-input').value = profile.name || '';
-            document.getElementById('sb-phone-input').value = profile.phone || '';
-            document.getElementById('sb-favorite-players-input').value = profile.favorite_players || '';
-        }
-
-        // Track if user clicked "I want to start playing!"
-        let upgradeInProgress = false;
-
-        // Start upgrade process - enable availability
-        function startUpgradeTier() {
-            upgradeInProgress = true;
-            const availSection = document.getElementById('sb-availability-section');
-            const upgradeBtn = document.getElementById('upgrade-tier-btn');
-
-            // Enable availability section
-            availSection.style.opacity = '1';
-            availSection.style.pointerEvents = 'auto';
-
-            // Enable all checkboxes
-            ['sb-avail-weekday-early', 'sb-avail-weekday-day', 'sb-avail-weekday-late',
-             'sb-avail-weekend-early', 'sb-avail-weekend-day', 'sb-avail-weekend-late'].forEach(id => {
-                document.getElementById(id).disabled = false;
-            });
-
-            // Change button text
-            upgradeBtn.textContent = 'Select availability below, then save';
-            upgradeBtn.disabled = true;
-            upgradeBtn.style.opacity = '0.6';
-
-            // Update help text
-            availSection.querySelector('p[style*="text-align: center"]').textContent =
-                'Select at least one availability slot to start playing';
-
-            showMessage('Select your availability below and click Save to complete upgrade', 'info');
-        }
-
-        // Save Social Butterfly info
-        async function saveSocialButterflyInfo() {
-            const btn = document.getElementById('sb-save-btn');
-            const feedback = document.getElementById('sb-save-feedback');
-
-            const name = document.getElementById('sb-name-input').value.trim();
-            const phone = document.getElementById('sb-phone-input').value.trim();
-            const favorite_players = document.getElementById('sb-favorite-players-input').value.trim();
-
-            // Validation
-            if (!name) {
-                showMessage('Name cannot be blank', 'error');
-                document.getElementById('sb-name-input').focus();
-                return;
-            }
-            if (!phone) {
-                showMessage('Phone number cannot be blank', 'error');
-                document.getElementById('sb-phone-input').focus();
-                return;
-            }
-
-            // If upgrading, check availability
-            if (upgradeInProgress) {
-                const hasAvailability =
-                    document.getElementById('sb-avail-weekday-early').checked ||
-                    document.getElementById('sb-avail-weekday-day').checked ||
-                    document.getElementById('sb-avail-weekday-late').checked ||
-                    document.getElementById('sb-avail-weekend-early').checked ||
-                    document.getElementById('sb-avail-weekend-day').checked ||
-                    document.getElementById('sb-avail-weekend-late').checked;
-
-                if (!hasAvailability) {
-                    showMessage('Please select at least one availability slot to start playing', 'error');
-                    return;
-                }
-            }
-
-            btn.textContent = 'Saving...';
-            btn.disabled = true;
-
-            if (isTestMode) {
-                setTimeout(() => {
-                    btn.textContent = 'Save My Info';
-                    btn.disabled = false;
-                    feedback.classList.add('show');
-                    setTimeout(() => feedback.classList.remove('show'), 3000);
-                    if (upgradeInProgress) {
-                        showMessage('Upgraded to Player! You will be matched next month.', 'success');
-                        setTimeout(() => window.location.reload(), 1500);
-                    }
-                }, 500);
-                return;
-            }
-
-            try {
-                // Build request
-                const requestData = {
-                    action: upgradeInProgress ? 'upgrade_tier' : 'update',
-                    name,
-                    phone,
-                    favorite_players
-                };
-
-                // Add availability if upgrading
-                if (upgradeInProgress) {
-                    requestData.availability = {
-                        weekday_early: document.getElementById('sb-avail-weekday-early').checked,
-                        weekday_day: document.getElementById('sb-avail-weekday-day').checked,
-                        weekday_late: document.getElementById('sb-avail-weekday-late').checked,
-                        weekend_early: document.getElementById('sb-avail-weekend-early').checked,
-                        weekend_day: document.getElementById('sb-avail-weekend-day').checked,
-                        weekend_late: document.getElementById('sb-avail-weekend-late').checked
-                    };
-                }
-
-                const response = await fetch('/api/profile', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                    body: JSON.stringify(requestData)
-                });
-                const data = await response.json();
-                if (data.success) {
-                    feedback.classList.add('show');
-                    setTimeout(() => feedback.classList.remove('show'), 3000);
-                    if (upgradeInProgress) {
-                        showMessage('Upgraded to Player! You will be matched next month.', 'success');
-                        setTimeout(() => window.location.reload(), 1500);
-                    }
-                } else {
-                    throw new Error(data.error);
-                }
-            } catch (err) {
-                showMessage(err.message, 'error');
-            }
-
-            btn.textContent = 'Save My Info';
-            btn.disabled = false;
-        }
 
         // Load full profile
         async function loadProfile() {
             if (isTestMode) {
                 updatePreferencesUI(player);
-                updateSocialButterflyUI(player);
-                updateTierView(player.membership_tier);
                 return;
             }
 
@@ -1578,11 +1335,9 @@
                 if (data.profile) {
                     player = { ...player, ...data.profile };
                     updatePreferencesUI(data.profile);
-                    updateSocialButterflyUI(data.profile);
-                    updateTierView(data.profile.membership_tier || 'player');
 
                     // Update stats
-                    document.getElementById('stat-rank').textContent = `#${data.profile.rank || '-'}`;
+                    document.getElementById('stat-rank').textContent = data.profile.total_games && data.profile.rank ? `#${data.profile.rank}` : '-';
                     document.getElementById('stat-games').textContent = data.profile.total_games || '0';
                     document.getElementById('stat-matches').textContent = data.profile.matches_played || '0';
                 }
@@ -1626,9 +1381,6 @@
 
             // Update favorite players
             document.getElementById('favorite-players-input').value = profile.favorite_players || '';
-
-            // Update pause state
-            updatePauseUI(profile.is_paused);
 
             // Store original values and setup change tracking
             storeOriginalValues();
@@ -1691,26 +1443,6 @@
             checkboxIds.forEach(id => {
                 document.getElementById(id).addEventListener('change', checkForChanges);
             });
-        }
-
-        function updatePauseUI(isPaused) {
-            const badge = document.getElementById('status-badge');
-            const btn = document.getElementById('status-toggle-btn');
-
-            // Re-enable button after state change
-            btn.disabled = false;
-
-            if (isPaused) {
-                badge.textContent = 'Sitting Out';
-                badge.className = 'status-badge paused';
-                btn.textContent = "I'm Back!";
-                btn.className = 'btn-status-toggle btn-rejoin';
-            } else {
-                badge.textContent = 'Active';
-                badge.className = 'status-badge active';
-                btn.textContent = 'Sit Out This Month';
-                btn.className = 'btn-status-toggle btn-sit-out';
-            }
         }
 
         // Save preferences
@@ -1802,106 +1534,176 @@
             btn.disabled = false;
         }
 
-        // Pause/Unpause
-        async function togglePause() {
-            const isPaused = document.getElementById('status-badge').classList.contains('paused');
-            if (isPaused) {
-                await unpause();
+        // ---------- Membership and monthly opt-in ----------
+        // Dates come as YYYY-MM-DD; noon keeps the day the same in every time zone
+        const longDate = iso => new Date(`${iso}T12:00:00`)
+            .toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+        const shortDate = iso => new Date(`${iso}T12:00:00`)
+            .toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+
+        let participation = null;
+
+        // Local preview only: /dashboard?test&member=active|ending|expired|review|in
+        function previewMembership() {
+            const kind = urlParams.get('member') || 'active';
+            const day = offset => {
+                const d = new Date();
+                d.setDate(d.getDate() + offset);
+                return d.toLocaleDateString('en-CA');
+            };
+            const left = { ending: 12, expired: -5, review: null }[kind] ?? (kind === 'review' ? null : 200);
+            return {
+                membership: {
+                    status: ['expired', 'review'].includes(kind) ? kind : 'active',
+                    expires_on: left === null ? null : day(left), days_left: left,
+                    can_renew: left === null || left <= 30, price: 50, venmo_url: '#',
+                },
+                participation: {
+                    period: 'January 2027', opted_in: kind === 'in', closes_on: '2027-01-03',
+                    pairings_on: '2027-01-04', membership_covers: left === null || left > 0,
+                },
+            };
+        }
+
+        function previewRenewed() {
+            const data = previewMembership();
+            const end = new Date();
+            end.setFullYear(end.getFullYear() + 1);
+            Object.assign(data.membership, { status: 'active', can_renew: false, expires_on: end.toLocaleDateString('en-CA') });
+            return { ...data, message: "You're all set! Your membership is active." };
+        }
+
+        async function membershipRequest(body, options = {}) {
+            const response = await fetch('/api/membership', {
+                method: body ? 'POST' : 'GET',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                ...(body ? { body: JSON.stringify(body) } : {}),
+                ...options,
+            });
+            const data = await response.json();
+            if (!data.success) throw new Error(data.error || 'Something went wrong. Please try again.');
+            return data;
+        }
+
+        async function loadMembership() {
+            try {
+                renderMembership(isTestMode ? previewMembership() : await membershipRequest());
+            } catch (err) {
+                document.getElementById('membership-lead').textContent =
+                    `Could not load your membership. ${err.message}`;
+            }
+        }
+
+        function setBadge(id, text, kind) {
+            const badge = document.getElementById(id);
+            badge.textContent = text;
+            badge.className = `status-badge ${kind}`;
+        }
+
+        function renderMembership({ membership: m, participation: p }) {
+            const lead = document.getElementById('membership-lead');
+            const active = m.status === 'active';
+            const renewText = `Tap to pay $${m.price} on Venmo and you're renewed for 12 months.`;
+            if (active) {
+                setBadge('membership-badge', m.can_renew ? 'Ends soon' : 'Active', m.can_renew ? 'neutral' : 'active');
+                lead.textContent = `Your membership runs through ${longDate(m.expires_on)}.`
+                    + (m.can_renew ? ` ${renewText} Your new year starts when this one ends.` : '');
+            } else if (m.status === 'expired') {
+                setBadge('membership-badge', 'Expired', 'paused');
+                lead.textContent = `Your membership ended on ${longDate(m.expires_on)}. ${renewText} Your match history is safe.`;
+            } else if (m.status === 'review') {
+                setBadge('membership-badge', 'Checking dates', 'neutral');
+                lead.textContent = `The organizers are confirming your membership dates, so you don't need to do anything. Starting a new membership? Tap to pay $${m.price} on Venmo.`;
             } else {
-                await pause();
+                setBadge('membership-badge', 'Payment needed', 'neutral');
+                lead.textContent = `Tap to pay $${m.price} on Venmo and your 12 months start today.`;
             }
+            document.getElementById('renew-step').classList.toggle('hidden', !m.can_renew);
+            // Renewal due: put it first, so the button is on a phone's first screen
+            if (m.can_renew) {
+                document.getElementById('participation-card').before(document.getElementById('membership-card'));
+            }
+            const venmo = document.getElementById('renew-venmo');
+            venmo.href = document.getElementById('renew-again-link').href = m.venmo_url;
+            venmo.textContent = active || m.status === 'expired'
+                ? `Pay my $${m.price} membership and renew` : `Pay my $${m.price} membership and join`;
+            renderParticipation(p, active);
         }
 
-        async function pause() {
-            if (isTestMode) {
-                updatePauseUI(true);
-                showMessage("You're sitting out this month", 'success');
-                return;
-            }
+        function renderParticipation(p, active) {
+            participation = p;
+            const btn = document.getElementById('participation-btn');
+            const help = document.getElementById('participation-help');
+            document.getElementById('participation-card').classList.toggle('hidden', !active);
+            document.getElementById('participation-title').textContent = `Play in ${p.period}?`;
+            setBadge('participation-badge', p.opted_in ? "You're in" : 'Not playing', p.opted_in ? 'active' : 'neutral');
+            document.getElementById('participation-lead').textContent = p.opted_in
+                ? `You're in! We'll email you your match on ${shortDate(p.pairings_on)}.`
+                : `You won't be matched in ${p.period} unless you opt in.`;
+            btn.textContent = p.opted_in ? 'Withdraw' : "I'm in!";
+            btn.className = `btn-status-toggle ${p.opted_in ? 'btn-opt-out' : 'btn-opt-in'}`;
+            btn.disabled = false;
+            help.textContent = p.membership_covers
+                ? `You can change this until the end of ${shortDate(p.closes_on)}.`
+                : `Your membership ends before matches go out on ${shortDate(p.pairings_on)}. Renew below to be matched.`;
+        }
 
-            const btn = document.getElementById('status-toggle-btn');
+        async function toggleParticipation() {
+            const btn = document.getElementById('participation-btn');
+            const optIn = !participation.opted_in;
             btn.disabled = true;
-            btn.textContent = 'Updating...';
-
             try {
-                const response = await fetch('/api/profile', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                    body: JSON.stringify({ action: 'pause' })
-                });
-                const data = await response.json();
-                if (data.success) {
-                    updatePauseUI(true);
-                    showMessage("You're sitting out this month", 'success');
-                } else {
-                    showMessage(data.error || 'Failed to update status', 'error');
-                    btn.disabled = false;
-                    btn.textContent = 'Sit Out This Month';
+                if (isTestMode) {
+                    renderParticipation({ ...participation, opted_in: optIn }, true);
+                    return;
                 }
+                const data = await membershipRequest({ action: optIn ? 'opt_in' : 'opt_out' });
+                renderParticipation({ ...participation, ...data.participation }, true);
+                showMessage(data.message, 'success');
             } catch (err) {
-                showMessage(err.message || 'Failed to update status', 'error');
                 btn.disabled = false;
-                btn.textContent = 'Sit Out This Month';
-            }
-        }
-
-        async function unpause() {
-            if (isTestMode) {
-                updatePauseUI(false);
-                showMessage('Welcome back!', 'success');
-                return;
-            }
-
-            const btn = document.getElementById('status-toggle-btn');
-            btn.disabled = true;
-            btn.textContent = 'Updating...';
-
-            try {
-                const response = await fetch('/api/profile', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                    body: JSON.stringify({ action: 'unpause' })
-                });
-                const data = await response.json();
-                if (data.success) {
-                    updatePauseUI(false);
-                    showMessage('Welcome back!', 'success');
-                } else {
-                    showMessage(data.error || 'Failed to update status', 'error');
-                    btn.disabled = false;
-                    btn.textContent = "I'm Back!";
-                }
-            } catch (err) {
-                showMessage(err.message || 'Failed to update status', 'error');
-                btn.disabled = false;
-                btn.textContent = "I'm Back!";
-            }
-        }
-
-        // Upgrade from Social Butterfly to Player
-        async function upgradeTier() {
-            if (isTestMode) {
-                updateTierView('player');
-                showMessage("You'll be matched starting next month!", 'success');
-                return;
-            }
-
-            try {
-                const response = await fetch('/api/profile', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                    body: JSON.stringify({ action: 'upgrade_tier' })
-                });
-                const data = await response.json();
-                if (data.success) {
-                    updateTierView('player');
-                    showMessage("You'll be matched starting next month!", 'success');
-                    loadProfile();
-                }
-            } catch (err) {
                 showMessage(err.message, 'error');
             }
         }
+
+        // The tap on the Venmo button is the renewal. On a phone the Venmo app
+        // covers this page and many people never come back, so nothing here may
+        // depend on a second step. keepalive lets the save finish in the background.
+        let renewing = false;
+
+        async function saveRenewal() {
+            if (renewing) return;
+            renewing = true;
+            const retry = document.getElementById('renew-retry');
+            retry.disabled = true;
+            try {
+                const data = isTestMode ? previewRenewed()
+                    : await membershipRequest({ action: 'confirm_payment' }, { keepalive: true });
+                retry.classList.add('hidden');
+                renderMembership(data);
+                document.getElementById('renew-again').classList.remove('hidden');
+                showMessage(data.message, 'success');
+            } catch (err) {
+                // The save may have worked even when its reply was lost, so ask the site
+                const data = await membershipRequest().catch(() => null);
+                if (data && !data.membership.can_renew) {
+                    retry.classList.add('hidden');
+                    renderMembership(data);
+                } else {
+                    retry.classList.remove('hidden');
+                    showMessage(`Your renewal didn't save yet. ${err.message}`, 'error');
+                }
+            } finally {
+                renewing = false;
+                retry.disabled = false;
+            }
+        }
+
+        // No preventDefault: the link opens Venmo by itself
+        document.getElementById('renew-venmo').addEventListener('click', saveRenewal);
+        document.getElementById('renew-retry').addEventListener('click', saveRenewal);
+
+        loadMembership();
 
         // Load outstanding matches (pending matches from any month)
         async function loadOutstandingMatches() {
@@ -1929,7 +1731,7 @@
                 const container = document.getElementById('outstanding-matches');
 
                 if (!data.success || !data.matches || data.matches.length === 0) {
-                    container.innerHTML = '<p class="empty-state">No pending matches. Check back after pairings are announced on the 1st!</p>';
+                    container.innerHTML = '<p class="empty-state">No pending matches. Check back after pairings are announced!</p>';
                     return;
                 }
 
@@ -2475,11 +2277,10 @@
             });
 
             sorted.forEach(p => {
-                const status = p.is_admin ? ' [Admin]' : (p.is_paused ? ' [Paused]' : '');
-                const tier = p.membership_tier === 'social_butterfly' ? ' (Social)' : '';
+                const status = p.is_admin ? ' [Admin]' : '';
                 const opt = document.createElement('option');
                 opt.value = p.id;
-                opt.textContent = `${p.name}${tier}${status}`;
+                opt.textContent = `${p.name}${status}`;
                 select.appendChild(opt);
             });
         }
@@ -2501,15 +2302,12 @@
             document.getElementById('admin-player-email').textContent = selectedPlayer.email;
             document.getElementById('admin-player-rank').textContent = selectedPlayer.is_admin ? '-' : '#' + selectedPlayer.rank;
             document.getElementById('admin-player-games').textContent = selectedPlayer.total_games || 0;
-            document.getElementById('admin-player-tier').textContent = selectedPlayer.membership_tier === 'social_butterfly' ? 'Social Butterfly' : 'Player';
 
             let statusText = 'Active';
             if (selectedPlayer.is_admin) statusText = 'Admin';
             else if (!selectedPlayer.is_active) statusText = 'Inactive';
-            else if (selectedPlayer.is_paused) statusText = 'Paused';
             document.getElementById('admin-player-status-text').textContent = statusText;
 
-            document.getElementById('admin-pause-btn').textContent = selectedPlayer.is_paused ? 'Unpause' : 'Pause';
             document.getElementById('admin-active-btn').textContent = selectedPlayer.is_active ? 'Deactivate' : 'Activate';
 
             document.getElementById('admin-player-details').classList.remove('hidden');
@@ -2517,38 +2315,6 @@
 
         async function adminSavePlayer() {
             showMessage('Player saved (use full admin panel for edits)', 'success');
-        }
-
-        async function adminTogglePause() {
-            if (!selectedPlayer) return;
-
-            const action = selectedPlayer.is_paused ? 'unpause' : 'pause';
-
-            try {
-                const response = await fetch('/api/admin', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
-                        action,
-                        player_id: selectedPlayer.id
-                    })
-                });
-
-                const data = await response.json();
-                if (data.success) {
-                    showMessage(`Player ${action}d!`, 'success');
-                    await checkAdminAndLoad();
-                    document.getElementById('admin-player-select').value = selectedPlayer.id;
-                    loadSelectedPlayer();
-                } else {
-                    throw new Error(data.error);
-                }
-            } catch (err) {
-                showMessage(err.message, 'error');
-            }
         }
 
         async function adminToggleActive() {

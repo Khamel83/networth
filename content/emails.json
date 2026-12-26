@@ -28,28 +28,6 @@
     ],
     "signoff": "Happy hitting,\nNet Worth"
   },
-  "sitOutConfirmation": {
-    "subject": "You're sitting out {{month}}",
-    "greeting": "Hi {{playerName}},",
-    "body": [
-      "This confirms you've chosen to sit out match assignments for {{month}}.",
-      "",
-      "You won't be assigned a match until you toggle back in.",
-      "",
-      "To rejoin, just log into your dashboard and click the button to start playing again."
-    ],
-    "signoff": "See you back on the court soon!\nNet Worth"
-  },
-  "rejoinConfirmation": {
-    "subject": "Welcome back! You're in for {{month}}",
-    "greeting": "Hi {{playerName}},",
-    "body": [
-      "Great news! You're back in the match queue.",
-      "",
-      "You'll be assigned a match starting {{eligibleMonth}}."
-    ],
-    "signoff": "Looking forward to seeing you play!\nNet Worth"
-  },
   "welcome": {
     "subject": "Welcome to Net Worth Tennis! 🎾",
     "greeting": "Hi {{playerName}},",
@@ -59,7 +37,7 @@
       "You're officially part of LA's East Side women's tennis community.",
       "",
       "What happens next:",
-      "• You'll receive your first match assignment at the start of next month",
+      "• Opt in each month you want to play",
       "• Log into your dashboard to set your availability preferences",
       "• Connect with the community in our WhatsApp group",
       "",

@@ -24,14 +24,8 @@
     "heading": "Want More?",
     "content": "Want to play more than just one match? Go for it! Feel free to reach out to other players and set up additional matches. Just note that only one match per month counts toward your ranking."
   },
-  "sitOut": {
-    "heading": "Need to Take a Month Off?",
-    "content": "Life happens. If you need to sit out for a month (or more), you can toggle your availability directly in your player dashboard.",
-    "bullets": [
-      "Simply mark yourself as unavailable for the upcoming month",
-      "You'll receive a reminder at the end of each month to update your availability",
-      "Toggling off ensures you won't be assigned a match while you're away"
-    ],
-    "footer": "We ask everyone to please be thoughtful about updating their availability so match assignments stay smooth for the whole league."
+  "optIn": {
+    "heading": "Play When You Want",
+    "content": "You choose each month. You're only matched when you opt in."
   }
 }

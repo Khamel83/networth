@@ -4,7 +4,7 @@ Full player management for league administrators.
 
 Endpoints:
 - GET: List all players, pairings, or single player details
-- POST: Update any player's info, pause/activate players
+- POST: Update any player's info, memberships, payments and scores
 
 Only accessible to users with is_admin=true in the database.
 Uses password-based auth (no Supabase Auth).
@@ -12,7 +12,7 @@ Uses password-based auth (no Supabase Auth).
 from http.server import BaseHTTPRequestHandler
 import json
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timezone
 from urllib.parse import parse_qs, urlparse
 
 # Initialize Sentry for error tracking
@@ -45,14 +45,6 @@ def verify_admin(email):
         return player and player.get('is_admin', False)
     except Exception:
         return False
-
-
-def get_next_month_first():
-    """Get the first day of next month"""
-    today = date.today()
-    if today.month == 12:
-        return date(today.year + 1, 1, 1)
-    return date(today.year, today.month + 1, 1)
 
 
 def _pair_key(a, b):
@@ -144,23 +136,15 @@ def build_period_data(period):
 
 def build_report(period):
     """Monthly report for one period label: results, unreported pairings,
-    month + season standings, unpaid members. Shared by the admin page and
+    month + season standings. Shared by the admin page and
     the monthly report email. Returns (report, error)."""
     from api.supabase_http import table
 
     period_data, error = build_period_data(period)
     if error:
         return None, error
-    roster_columns = 'id,name,email,total_games,matches_played,is_active,membership_tier,has_paid'
-    roster = table('players').select(roster_columns + ',reported_paid,reported_paid_at')\
+    roster = table('players').select('name,total_games,matches_played,membership_tier')\
         .eq('is_active', True).order('total_games', desc=True, nulls='last').execute()
-    from api.supabase_http import is_missing_column_error
-    reported_paid_tracked = not roster.error
-    if roster.error and is_missing_column_error(roster.error, 'reported_paid'):
-        # migrations/05_reported_paid.sql not applied yet: report without it
-        print(f"Report roster without reported_paid: {roster.error}")
-        roster = table('players').select(roster_columns)\
-            .eq('is_active', True).order('total_games', desc=True, nulls='last').execute()
     if roster.error:
         return None, f"Failed to fetch roster: {roster.error}"
     pairings = period_data['pairings']
@@ -194,14 +178,6 @@ def build_report(period):
          'matches_played': p.get('matches_played') or 0}
         for i, p in enumerate(r for r in roster.data if r.get('membership_tier') == 'player')
     ]
-    unpaid = [
-        {'name': p.get('name'), 'email': p.get('email'),
-         'membership_tier': p.get('membership_tier'),
-         'reported_paid': bool(p.get('reported_paid')) if reported_paid_tracked else None,
-         'reported_paid_at': p.get('reported_paid_at')}
-        for p in roster.data
-        if not p.get('has_paid') and p.get('membership_tier') != 'admin'
-    ]
     return {
         **period_data,
         'summary': {
@@ -209,25 +185,26 @@ def build_report(period):
             'reported': len(reported),
             'unreported': len(pairings) - len(reported),
             'extra_matches': len(period_data['extra_matches']),
-            'active_members': len(roster.data),
-            'unpaid_members': len(unpaid),
-            'unpaid_says_paid': sum(1 for p in unpaid if p['reported_paid']),
         },
         'unreported': [p for p in pairings if not p['match']],
         'standings': standings,
         'season_standings': season_standings,
-        'reported_paid_tracked': reported_paid_tracked,
-        'unpaid': unpaid,
     }, None
 
 
 # Explicit column list: never return password or reset-token fields
 ADMIN_COLUMNS = (
     'id,name,email,phone,skill_level,rank,total_games,matches_played,'
-    'trend,is_active,is_admin,membership_tier,has_paid,avatar_url,'
-    'unavailable_until,avail_weekday_early,avail_weekday_day,avail_weekday_late,'
+    'trend,is_active,is_admin,membership_tier,avatar_url,'
+    'avail_weekday_early,avail_weekday_day,avail_weekday_late,'
     'avail_weekend_early,avail_weekend_day,avail_weekend_late,rms_score,rms_band'
 )
+
+
+MEMBERSHIP_ACTIONS = frozenset({
+    'record_payment', 'verify_payment', 'unverify_payment', 'reject_payment',
+    'set_membership_dates', 'set_participation',
+})
 
 
 class handler(BaseHTTPRequestHandler):
@@ -266,15 +243,6 @@ class handler(BaseHTTPRequestHandler):
                     return
                 players = []
                 for p in result.data:
-                    unavailable_until = p.get('unavailable_until')
-                    is_paused = False
-                    if unavailable_until:
-                        if isinstance(unavailable_until, str):
-                            pause_date = date.fromisoformat(unavailable_until.split('T')[0])
-                        else:
-                            pause_date = unavailable_until
-                        is_paused = pause_date > date.today()
-
                     players.append({
                         'id': p.get('id'),
                         'name': p.get('name'),
@@ -286,10 +254,7 @@ class handler(BaseHTTPRequestHandler):
                         'matches_played': p.get('matches_played', 0),
                         'is_active': p.get('is_active', True),
                         'is_admin': p.get('is_admin', False),
-                        'is_paused': is_paused,
-                        'unavailable_until': str(unavailable_until) if unavailable_until else None,
                         'membership_tier': p.get('membership_tier', 'player'),
-                        'has_paid': p.get('has_paid', False),
                         'available_morning': p.get('available_morning', True),
                         'available_afternoon': p.get('available_afternoon', True),
                         'available_evening': p.get('available_evening', True),
@@ -315,9 +280,18 @@ class handler(BaseHTTPRequestHandler):
                 self._send_success(period_data)
 
             elif action == 'report':
-                # Monthly report: results, unreported matches, standings, unpaid members
+                # Monthly report: results, unreported matches, standings
                 period = params.get('period', [date.today().strftime('%B %Y')])[0]
                 report, error = build_report(period)
+                if error:
+                    self._send_error(500, error)
+                    return
+                self._send_success(report)
+
+            elif action == 'memberships':
+                # Members, payments and opt-ins, plus the same data as CSV
+                from api.membership_store import build_membership_report
+                report, error = build_membership_report(table)
                 if error:
                     self._send_error(500, error)
                     return
@@ -393,11 +367,13 @@ class handler(BaseHTTPRequestHandler):
                 return
 
             player_data = player.data[0] if isinstance(player.data, list) else player.data
+            if action in MEMBERSHIP_ACTIONS:
+                return self._membership_action(action, player_id, data, email)
             updates = {}
 
             if action == 'update':
                 # Update player fields
-                allowed_fields = ['name', 'email', 'phone', 'skill_level', 'is_active', 'membership_tier']
+                allowed_fields = ['name', 'email', 'phone', 'skill_level', 'is_active']
                 for field in allowed_fields:
                     if field in data:
                         updates[field] = data[field]
@@ -421,14 +397,6 @@ class handler(BaseHTTPRequestHandler):
                     if 'evening' in avail:
                         updates['available_evening'] = bool(avail['evening'])
 
-            elif action == 'pause':
-                # Pause player for rest of month
-                updates['unavailable_until'] = str(get_next_month_first())
-
-            elif action == 'unpause':
-                # Remove pause
-                updates['unavailable_until'] = None
-
             elif action == 'activate' or action == 'approve':
                 # Approve/activate player (after Venmo verification)
                 updates['is_active'] = True
@@ -446,19 +414,6 @@ class handler(BaseHTTPRequestHandler):
                 self._send_success({
                     'message': f"Player {player_data.get('name')} rejected",
                     'rejected': True
-                })
-                return
-
-            elif action == 'update_payment':
-                # Toggle payment status
-                has_paid = data.get('has_paid', False)
-                payment_result = table('players').update({'has_paid': has_paid}).eq('id', player_id).execute()
-                if payment_result.error:
-                    self._send_error(500, f"Failed to update payment status: {payment_result.error}")
-                    return
-                self._send_success({
-                    'message': f"Payment status updated for {player_data.get('name')}",
-                    'has_paid': has_paid
                 })
                 return
 
@@ -503,6 +458,101 @@ class handler(BaseHTTPRequestHandler):
         except Exception as e:
             print(f"Admin error: {e}")
             self._send_error(500, "An unexpected error occurred")
+
+    def _membership_action(self, action, player_id, data, admin_email):
+        """Organizer corrections. None of these is needed for a member's own
+        payment or opt-in to work: the league runs on the honor system."""
+        from api.league_calendar import cycle_dates, open_cycle
+        from api.membership_rules import as_date, league_today
+        from api.membership_store import record_payment, set_participation
+        from api.supabase_http import rpc, table
+
+        if action == 'record_payment':
+            try:
+                paid_on = as_date(data.get('paid_on')) or league_today()
+            except ValueError:
+                return self._send_error(400, 'Enter a valid payment date')
+            if paid_on > league_today():
+                return self._send_error(400, "The payment date can't be in the future")
+            payment, error = record_payment(rpc, player_id, recorded_by=admin_email, paid_on=paid_on)
+            if error and 'renewal not due' in error:
+                return self._send_error(409, 'This membership has more than 30 days left, so nothing was added. '
+                                             'To change it anyway, edit the dates.')
+            if error:
+                print(f'record_payment failed: {error}')
+                return self._send_error(500, 'Payment not saved; nothing was changed')
+            return self._send_success({'message': 'Payment recorded', 'payment': payment})
+
+        if action in ('verify_payment', 'unverify_payment'):
+            verified = action == 'verify_payment'
+            found = table('membership_payments').select('id,status,confirmed_on')\
+                .eq('id', data.get('payment_id')).eq('player_id', player_id).execute()
+            if found.error:
+                return self._send_error(500, 'Could not load the payment')
+            payment = found.data[0] if found.data else None
+            if not payment or payment['status'] == 'rejected':
+                return self._send_error(404, 'Payment not found')
+            if not verified and not payment.get('confirmed_on'):
+                return self._send_error(409, 'An organizer entered this payment. Use "Payment not received" to undo it.')
+            result = table('membership_payments').update({
+                'status': 'verified' if verified else 'confirmed',
+                'verified_by': admin_email if verified else None,
+                'verified_at': datetime.now(timezone.utc).isoformat() if verified else None,
+            }).eq('id', payment['id']).execute()
+            if result.error:
+                return self._send_error(500, 'Could not update the payment')
+            return self._send_success({'message': 'Payment verified' if verified else 'Verification removed'})
+
+        if action == 'reject_payment':
+            result = rpc('reject_membership_payment', {
+                'p_payment_id': data.get('payment_id'), 'p_recorded_by': admin_email,
+            })
+            if result.error and 'dates changed since' in str(result.error):
+                return self._send_error(409, 'The membership dates changed after this payment. Edit the dates instead.')
+            if result.error and 'payment not found' in str(result.error):
+                return self._send_error(404, 'Payment not found')
+            if result.error:
+                print(f'reject_payment failed: {result.error}')
+                return self._send_error(500, 'Nothing was changed')
+            return self._send_success({'message': 'Payment removed and the earlier dates are back'})
+
+        if action == 'set_membership_dates':
+            try:
+                start, end = as_date(data.get('start_date')), as_date(data.get('expires_on'))
+            except ValueError:
+                return self._send_error(400, 'Enter valid dates')
+            if not start or not end or end <= start:
+                return self._send_error(400, 'Enter a start date and a later expiration date')
+            values = {
+                'start_date': start.isoformat(), 'expires_on': end.isoformat(),
+                'needs_review': False, 'review_reason': None,
+                'updated_at': datetime.now(timezone.utc).isoformat(),
+            }
+            existing = table('memberships').select('player_id').eq('player_id', player_id).execute()
+            if existing.error:
+                return self._send_error(500, 'Could not load the membership')
+            result = (table('memberships').update(values).eq('player_id', player_id).execute() if existing.data
+                      else table('memberships').insert({'player_id': player_id, **values}).execute())
+            if result.error:
+                print(f'set_membership_dates failed: {result.error}')
+                return self._send_error(500, 'Dates not saved')
+            # Giving a former social member dates is the organizer's choice to move them over
+            moved = table('players').update({'membership_tier': 'player'})\
+                .eq('id', player_id).eq('membership_tier', 'social_butterfly').execute()
+            if moved.error:
+                return self._send_error(500, 'Dates saved, but the member is still marked as social. Please try again.')
+            return self._send_success({'message': 'Membership dates saved'})
+
+        # set_participation: for a member who asked an organizer directly
+        period = open_cycle(league_today())
+        saved, error = set_participation(rpc, player_id, period, data.get('opted_in') is True, 'admin')
+        if error:
+            print(f'Admin set_participation failed: {error}')
+            return self._send_error(500, 'Opt-in not saved')
+        if not saved:
+            return self._send_error(409, f'{period} pairings already exist')
+        self._send_success({'message': f'Opt-in saved for {period}',
+                            'closes_on': cycle_dates(period)['final'].isoformat()})
 
     def _record_score(self, data):
         """Admin records a score for any two players (assigned or extra match)."""

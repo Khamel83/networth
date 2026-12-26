@@ -29,16 +29,16 @@
       "dest": "/privacy.html"
     },
     {
-      "src": "/draft-2027",
-      "dest": "/draft-2027.html"
-    },
-    {
       "src": "/rules",
       "dest": "/rules.html"
     },
     {
       "src": "/support",
       "dest": "/support.html"
+    },
+    {
+      "src": "/opt-in",
+      "dest": "/opt-in.html"
     },
     {
       "src": "/join",
@@ -65,6 +65,10 @@
     {
       "path": "/api/system?action=watchdog",
       "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/system?action=membership_daily",
+      "schedule": "0 17 * * *"
     }
   ]
 }

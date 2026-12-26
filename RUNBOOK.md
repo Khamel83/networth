@@ -15,11 +15,13 @@ Organizers decided in November 2026 that the league has no December matches and 
 | Dec 1 | December pairings and pairing check | Skipped; **Generate Pairings** on the admin page is refused |
 | Dec 2 | November report to organizers | Sends |
 | Dec 15 | December mid-month reminder | Skipped |
-| Dec 27 and Dec 31 | Availability emails about January | Held |
-| Jan 1 and Jan 15 | January pairings, match emails, mid-month reminder | Held; **Generate Pairings** is refused |
+| Dec 30 | Organizers' 2027 announcement | Sent by the organizers, not by the site |
+| Dec 31 | Opt-in invitation for January | Sends (2027 code) |
+| Jan 3 | Final opt-in reminder for January | Sends (2027 code) |
+| Jan 4 | January pairings and match emails | Run (2027 code); every reliability check applies |
 | Jan 2 | December report to organizers | Skipped |
 
-**January 2027 is held** (owner, December 24, 2026): the organizers are replacing the old schedule with a new one, with pairings on January 4, and nothing goes out before they approve it. The 2027 release removes the hold. If that release slips, remove `January 2027` from `PAUSED_PERIODS`, or January has no matches.
+Until the 2027 code is released, the live site holds January 2027 (owner, December 24, 2026): no emails about January and no January pairings. The release removes that hold.
 
 The code sends no announcement. Organizers tell members about the pause themselves.
 
@@ -31,14 +33,32 @@ To pause another month, add its exact label to `PAUSED_PERIODS` on an organizer'
 
 ---
 
+## 2027 Memberships: Release Order
+
+Approved by Ashley on December 25, 2026. Migration 10 was applied to production that day, before the merge.
+
+1. Organizers approve the wording and send their 2027 announcement before the first automatic email.
+2. Apply `migrations/10_memberships_2027.sql` to production. The old code keeps working with it.
+3. Run its backfill part again if new members joined between steps 2 and 4.
+4. Merge. Vercel deploys. Check read-only: `GET /api/email` shows `special_cycles`; the admin page lists members.
+5. Check **Needs review**: it lists only members who have not paid, such as the two former social members.
+6. Watch December 31 (invitation), January 3 (reminder), January 4 (pairings).
+
+If the release date moves, change `SPECIAL_CYCLES` and `RENEWAL_EMAILS_START`, and the one-time crons in `biweekly-emails.yml`.
+
+To go back: revert the merge. The new tables do no harm. Scores entered after January 1 stay correct, because `players.total_games` keeps the current season.
+
+---
+
 ## What Runs Automatically (Autopilot)
 
 These processes run without any human intervention:
 
 | Schedule | What Happens | System |
 |----------|--------------|--------|
-| 27th of month, 9am PT | Availability check emails sent | GitHub Actions |
-| Last day of month, 9am PT | Final reminder emails sent | GitHub Actions |
+| Five days before month end, 9am PST | Opt-in invitation for next month | GitHub Actions |
+| Last day of month, 9am PST | Final reminder to active members who did not answer | GitHub Actions |
+| Daily, 9 AM PST / 10 AM PDT | Renewal emails; new season in January | Vercel Cron |
 | 1st of month, 9am PT | Pairings generated + match emails sent | GitHub Actions |
 | 1st of month, 1pm PDT / noon PST | Read-only post-generation pairing check | GitHub Actions |
 | 15th of month, 9am PT | Mid-month reminder emails sent | GitHub Actions |
@@ -57,11 +77,14 @@ These processes run without any human intervention:
 
 Signups are active immediately; there is no approval step. Natalie and Ashley get an email for each signup.
 
-### Mark Someone Paid
+### Memberships and Payments
 
-1. Check Venmo
-2. In **All Members**, tick the **Paid** box (saves instantly)
-3. The monthly report's "Not marked paid" list shows "Says paid" for anyone who ticked "I paid" when joining
+A member who checks "I paid" on `/join`, or taps the Venmo button on the dashboard to renew, is active at once. No approval is needed. A tap does not prove that they paid: someone can back out of Venmo and still be renewed.
+
+1. **Members**, filter **Payment not verified**: compare with Venmo
+2. Click **Edit**, then **Verify**, or **Not received** (the membership goes back to its earlier dates)
+3. A member paid but did not renew on the site: enter the day in **Paid on** and click **Record a $50 Payment**
+4. Wrong or missing dates (filter **Needs review**): set **Start date** and **Last day**, then **Save Dates**
 
 ### Enter or Fix a Score
 
@@ -70,15 +93,14 @@ Signups are active immediately; there is no approval step. Natalie and Ashley ge
 3. For an existing score, click **Edit**; both players' game totals are corrected automatically
 4. Admins may record a match that ended early or a forfeit as-is (0–7 per set)
 
-### Pause a Player
+### Change Who Plays This Month
 
-1. Find the player in **All Members**, click **Edit**
-2. Click **Pause**; they won't be matched until unpaused
+Members opt in or withdraw themselves until the day before pairings. If someone asks you: **Members**, **Edit**, tick or clear **Opted in**.
 
 ### Edit Player Info
 
 1. Find the player, click **Edit**
-2. Update name, email, phone, membership tier, or availability
+2. Update name, email, phone, or availability
 3. Click **Save Changes**
 
 ### Remove / Restore a Player
@@ -91,7 +113,7 @@ Signups are active immediately; there is no approval step. Natalie and Ashley ge
 ### Monthly Report
 
 - **Monthly Report** section: pick a month, then **Download CSV** or **Print**
-- The same report is emailed to Natalie + Ashley on the 2nd for the previous month
+- The same report is emailed to Natalie + Ashley on the 2nd for the previous month, with the member list attached as CSV
 
 ---
 
@@ -106,8 +128,8 @@ If automation ever fails, trigger workflows manually from GitHub Actions.
 3. Click **Tennis League Emails** workflow
 4. Click **Run workflow**
 5. Select the action:
-   - `monthly_availability` - Send availability check
-   - `final_availability` - Send final reminder
+   - `opt_in_invitation` - Send the opt-in invitation for the open month
+   - `opt_in_reminder` - Send the final opt-in reminder
    - `generate_pairings` - Generate pairings + send match emails
    - `mid_month_reminder` - Send mid-month reminder
 6. Click **Run workflow**
@@ -150,7 +172,7 @@ Small league, light touch. Nothing here is monthly.
 
 **Keep the repository public.** Making it private (tried September 2026) moves the workflows onto GitHub's paid minutes; on this account every job then failed instantly without starting. The code holds no secrets (those live in Vercel and GitHub settings).
 
-**When membership renews each year:** clear the Paid boxes in the admin page (or ask a developer to reset `has_paid` for everyone).
+**When membership renews:** nothing to do. Each member renews on their own date.
 
 ---
 

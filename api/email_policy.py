@@ -6,9 +6,8 @@ import os
 VALID_DELIVERY_MODES = frozenset({'disabled', 'dry_run', 'live'})
 
 CRON_PROTECTED_ACTIONS = frozenset({
-    'send_availability_check',
-    'send_availability_check_paused_only',
-    'send_final_reminder',
+    'send_opt_in_invitation',
+    'send_opt_in_reminder',
     'send_midmonth_reminders',
     'send_monthly_report',
     'resend_match_emails',

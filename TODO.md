@@ -1,10 +1,17 @@
+## 2027 memberships (December 23, 2026)
+
+- [x] M-1 Build on branch `feat/2027-memberships` (not pushed, not deployed). Evidence: all test files pass one by one; full January run on a throwaway database with the production structure and recorded mail.
+- [x] M-2 January 2027 held on the live site: PR #102, merged December 24, 2026. The old December 27 and 31 emails and the January 1 pairings do not run. This branch removes the hold (H-1).
+- [ ] M-3 Release approved by Ashley (through the owner), December 25, 2026, 4:04 PM PT. Migration 10 applied; the code goes out with the PR from `feat/2027-memberships`. Next: December 30 the organizers send their announcement; check the December 31 invitations and renewal emails, the January 3 reminder and the January 4 pairings (match emails must equal pairings).
+- [x] M-4 Decided December 23, 2026 (owner): the 11 members loaded on December 6, 2025 started January 9, 2026; the 2 social members join at $50; the announcement goes out December 30, so automatic emails start December 31; Ashley and Natalie pay and expire like everyone else.
+- [x] M-5 Signup fix released: PR #101, merged December 24, 2026.
+- [x] M-6 Decided December 23, 2026 (owner): no further action after migration 09.
+- [x] M-7 Support page now describes password login (on the 2027 branch).
+
 ## 2027 draft review (December 24, 2026)
 
-- [ ] D-1 Temporary: `/draft-2027`, `api/draft_review.py`, `draft-reviews.yml` and their test. Natalie and Ashley edit and answer from private links; replies are rows in `issue_reports` (`page_path = '/draft-2027'`), and each new one opens an issue here. Act on an issue only if its reply id is a row in that table. Remove all of it with the 2027 release.
-
-## January 2027 hold (December 24, 2026)
-
-- [ ] H-1 Remove `January 2027` from `PAUSED_PERIODS` (`api/league_calendar.py`): in the 2027 release, or alone if that release slips past January 4. Until then nobody is matched for January.
+- [x] D-2 Ashley's changes of December 25, 2026: her wording in the member emails, dates without the day of the week, and the tap on the dashboard's Venmo button as the renewal (owner). Her announcement text is in reply row `ff966a7d-76db-4536-a84a-35588d9788a2`.
+- [x] D-1 The temporary draft page, its API, workflow and test are removed in the 2027 release.
 
 ## Organizer report reliability
 
@@ -21,7 +28,7 @@
 - [ ] November 27: confirm the scheduled run skips with a notice and sends nothing.
 - [x] Before November 27: merge and deploy the second pause check. The site refuses paused-month league emails and reconciles of them, the gate fails if the paused list is missing, and tests run the real gate script for each pause date. Done: PR [#66](https://github.com/Khamel83/networth/pull/66), merge `7ee5e39`. Evidence read from the GitHub API at about 19:40 UTC on November 25, 2026: Vercel commit status `success` at 19:25:09 UTC ([deployment](https://vercel.com/khamel83s-projects/networth/7xAYxtAyGYyuXcvckALNn5VT4zrS)); all seven `Automated Tests` jobs `success` in [run 45684824483](https://github.com/Khamel83/networth/actions/runs/45684824483) on `7ee5e39`.
 - [ ] After the November 27 scheduled run (17:00 UTC, often hours late): confirm its job summary says "League paused for December 2026; skipped monthly_availability" (the raw gate log shows the notice "December 2026 is paused; skipping monthly_availability.") and that the run-automation job did not run, so no email went out.
-- [ ] January 1, 2027: confirm January pairings and match-email counts match, and that scheduled workflows stayed on. GitHub's 60-day shutoff was the risk the keep-alive now addresses. If the count is odd, confirm Natalie sat out and got the skip email, and that Ashley is next.
+- [ ] January 4, 2027 (January 1 if the 2027 release does not ship): confirm January pairings and match-email counts match, and that scheduled workflows stayed on. GitHub's 60-day shutoff was the risk the keep-alive now addresses. If the count is odd, confirm Natalie sat out and got the skip email, and that Ashley is next.
 - [x] Vault `NETWORTH_CRON_SECRET` holds the production value, read from Vercel and accepted by production (November 2, 2026). Vercel and GitHub values unchanged. The older shared `CRON_SECRET` in `services.env` is not this project's: use the new key.
 
 ## Public repo exposure (November 2, 2026)
@@ -37,7 +44,7 @@
 
 ## Parked
 
-- [x] ~~Rolling annual memberships~~: declined by the owner (Omar, "No") on November 25, 2026. Reason: owner decision. See [the proposal](docs/proposals/rolling-memberships.md), kept as parked, not deleted. Nothing is built.
+- Rolling annual memberships: no longer parked, see "2027 memberships".
 
 ## Join signup follow-up (October 15, 2026)
 
@@ -59,4 +66,4 @@
 ## Owner follow-ups (outside the janitor block)
 
 - [x] Repo stays public; `keep-alive.yml` re-enables schedules every 5 days, and the watchdog emails if GitHub disables them anyway (fix: Actions > Enable workflow)
-- [ ] Yearly: domain renewal, Resend domain check, CSV export of players/matches, reset Paid boxes at renewal
+- [ ] Yearly: domain renewal, Resend domain check, CSV export of players/matches

@@ -268,6 +268,8 @@ class Result:
                 self.data = parsed
             elif isinstance(parsed, dict):
                 self.data = [parsed]
+            elif parsed is not None:
+                self.data = [parsed]  # a function that returns one plain value
         except Exception as e:
             self.error = f"JSON parse error: {str(e)}"
 

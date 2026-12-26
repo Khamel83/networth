@@ -1,53 +1,97 @@
 """
-League months the organizers have explicitly switched off.
+The league calendar: paused months and the monthly opt-in / pairing dates.
 
 A month with no pairings is a production incident unless that exact month is
-listed here. Add a month only on an organizer's explicit decision, and record
-the decision in RUNBOOK.md. Workflows read this list from GET /api/email so
-that the site, the watchdog, and GitHub Actions cannot disagree.
+listed in PAUSED_PERIODS. Add a month only on an organizer's explicit decision,
+and record the decision in RUNBOOK.md. Workflows read both lists from
+GET /api/email so that the site, the watchdog, and GitHub Actions cannot
+disagree.
 """
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 # Organizer decision, November 2026: no December matches; the
 # league restarts with January 2027 pairings.
-#
-# Owner decision, December 24, 2026: hold January 2027. The organizers replace
-# the January 1 run with a new schedule (pairings on January 4), and nothing is
-# sent before they approve it. The 2027 release removes this entry. If that
-# release slips, remove it here so that January is matched the old way.
-PAUSED_PERIODS = frozenset({'December 2026', 'January 2027'})
+PAUSED_PERIODS = frozenset({'December 2026'})
+
+# Normal month: invitation five days before the previous month ends, final
+# reminder on that month's last day, pairings on the 1st.
+INVITE_DAYS_BEFORE_MONTH_END = 5
+
+# One-time dates for a single month (2027 PRD: first pairings January 4).
+# Each date here also needs its own cron line in biweekly-emails.yml.
+SPECIAL_CYCLES = {
+    'January 2027': {
+        'invite': date(2026, 12, 31),
+        'final': date(2027, 1, 3),
+        'pairings': date(2027, 1, 4),
+    },
+}
 
 
-def is_paused_period(period_label):
-    return period_label in PAUSED_PERIODS
+def period_label(day):
+    return day.strftime('%B %Y')
 
 
-def next_period(period_label):
-    parsed = datetime.strptime(period_label, '%B %Y')
-    year, month = (parsed.year + 1, 1) if parsed.month == 12 else (parsed.year, parsed.month + 1)
-    return datetime(year, month, 1).strftime('%B %Y')
+def _month_start(label):
+    return datetime.strptime(label, '%B %Y').date()
 
 
-# League emails about the following month (availability questions) and about
-# the current month (mid-month reminders). Pairings are refused in pairings.py.
-NEXT_MONTH_EMAIL_ACTIONS = frozenset({
-    'send_availability_check',
-    'send_availability_check_paused_only',
-    'send_final_reminder',
+def is_paused_period(label):
+    return label in PAUSED_PERIODS
+
+
+def next_period(label):
+    start = _month_start(label)
+    return period_label((start + timedelta(days=32)).replace(day=1))
+
+
+def cycle_dates(label):
+    """{'invite', 'final', 'pairings'} dates for one month's matches."""
+    if label in SPECIAL_CYCLES:
+        return dict(SPECIAL_CYCLES[label])
+    start = _month_start(label)
+    last_day = start - timedelta(days=1)
+    return {
+        'invite': last_day - timedelta(days=INVITE_DAYS_BEFORE_MONTH_END),
+        'final': last_day,
+        'pairings': start,
+    }
+
+
+def open_cycle(today):
+    """The month members can opt in to today.
+
+    Opt-in closes at the end of the day before pairings. On pairing day the
+    next month opens, and paused months are passed over.
+    """
+    label = period_label(today)
+    while is_paused_period(label) or cycle_dates(label)['pairings'] <= today:
+        label = next_period(label)
+    return label
+
+
+def special_cycles_json():
+    return {
+        label: {name: day.isoformat() for name, day in dates.items()}
+        for label, dates in SPECIAL_CYCLES.items()
+    }
+
+
+# League emails are always about their own period_label month. Pairings are
+# refused in pairings.py.
+LEAGUE_EMAIL_ACTIONS = frozenset({
+    'send_opt_in_invitation',
+    'send_opt_in_reminder',
+    'send_midmonth_reminders',
 })
-SAME_MONTH_EMAIL_ACTIONS = frozenset({'send_midmonth_reminders'})
 
 
-def paused_month_for_league_email(action, period_label):
+def paused_month_for_league_email(action, label):
     """Return the paused month a league email would be about, or None.
 
-    ``period_label`` is the month the job runs in, e.g. "November 2026".
-    Raises ValueError when it is not in that form.
+    Raises ValueError when ``label`` does not look like "November 2026".
     """
-    if action in NEXT_MONTH_EMAIL_ACTIONS:
-        month = next_period(period_label)
-    elif action in SAME_MONTH_EMAIL_ACTIONS:
-        month = datetime.strptime(period_label, '%B %Y').strftime('%B %Y')
-    else:
+    if action not in LEAGUE_EMAIL_ACTIONS:
         return None
+    month = period_label(_month_start(label))
     return month if is_paused_period(month) else None

@@ -12,23 +12,25 @@ East Side LA women's tennis ladder with monthly pairings, automated reminders, a
 This system is designed to run without monthly manual intervention.
 
 Automated schedule (`.github/workflows/biweekly-emails.yml`):
-- 27th @ 9am PT: availability reminder
-- Last day @ 9am PT: final reminder
-- 1st @ 9am PT: generate pairings + send match emails
+- Five days before month end @ 9am PT: opt-in invitation to active members
+- Last day @ 9am PT: final reminder to members with no answer
+- 1st @ 9am PT: pair active members who opted in + send match emails (January 2027 only: Dec 31, Jan 3, Jan 4)
 - 1st @ 12pm PT: read-only pairing health check
 - 15th @ 9am PT: mid-month pending-match reminder (skips pairs whose score is already recorded)
 
 Monthly report (`.github/workflows/monthly-report.yml`, separate from pairings):
-- 2nd @ 17:17 UTC, which is 9:17am PST or 10:17am PDT (cron `17 17 2 * *`; GitHub schedules are UTC only): last month's report emailed to Natalie + Ashley only
+- 2nd @ 17:17 UTC, which is 9:17am PST or 10:17am PDT (cron `17 17 2 * *`; GitHub schedules are UTC only): last month's report, with the member list as CSV, emailed to Natalie + Ashley only
 
 Event-driven:
-- Every signup / re-join: notice emailed to Natalie + Ashley only (details, tier, "I paid" answer)
+- Every signup / re-join: notice emailed to Natalie + Ashley only (details and membership end date)
 
 Daily safety net (`.github/workflows/daily-health-check.yml`):
 - read-only endpoint checks
 - public-response privacy checks
 - fails if the current month's pairings are missing after the 1st
 - GitHub step summary only; no email alert path
+
+Daily membership job (Vercel Cron): `GET /api/system?action=membership_daily` sends renewal emails (30 days, 7 days, the day, and once after the end) and starts the new season in January.
 
 Independent watchdog (Vercel Cron, not GitHub): daily at 9am PT, `GET /api/system?action=watchdog` checks that every scheduled job ran and every email was accepted, and emails the owner (`ADMIN_EMAIL`) through Resend if anything is wrong. Monthly all-clear on the 3rd.
 
@@ -37,8 +39,8 @@ Supabase keep-alive (`.github/workflows/keep-alive.yml`): pings every 5 days so 
 ## Admin (`/admin`)
 
 - Pairings & Scores: pick any of the last 12 months, enter or edit a score, record an extra match
-- Monthly Report: results, unreported pairings, month + season standings, unpaid members ("Says paid" from the join checkbox); CSV + print
-- All Members: search, Paid checkbox, Edit, Remove (soft delete); Removed Members list with Restore
+- Monthly Report: results, unreported pairings, month + season standings; CSV + print
+- Members: filter, search, CSV download, Edit (dates, payments, opt-in), Remove (soft delete); Removed Members list with Restore
 
 ## Reliability and Email Safety
 
