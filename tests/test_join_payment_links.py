@@ -29,6 +29,7 @@ def test_the_venmo_tap_renews_without_a_second_step():
     dashboard = (ROOT / 'public' / 'dashboard.html').read_text(encoding='utf-8')
     assert "getElementById('renew-venmo').addEventListener('click', saveRenewal)" in dashboard
     assert "{ action: 'confirm_payment' }, { keepalive: true }" in dashboard
+    assert 'Pay my $${m.price} membership and renew' in dashboard
     assert 'renew-paid' not in dashboard and 'check "I paid"' not in dashboard
 
 

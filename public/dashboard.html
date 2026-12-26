@@ -1626,7 +1626,7 @@
             const venmo = document.getElementById('renew-venmo');
             venmo.href = document.getElementById('renew-again-link').href = m.venmo_url;
             venmo.textContent = active || m.status === 'expired'
-                ? `Renew: Pay $${m.price} on Venmo` : `Join: Pay $${m.price} on Venmo`;
+                ? `Pay my $${m.price} membership and renew` : `Pay my $${m.price} membership and join`;
             renderParticipation(p, active);
         }
 
