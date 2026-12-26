@@ -79,7 +79,7 @@ Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to t
   It returns `[]` with HTTP 201 for DDL. Use `begin; ...; commit;` for data fixes so they are all or nothing.
 - **Verify after DDL:** `select proname from pg_proc where proname = '<function>'`.
 - **Move a score to another month:** inside one transaction run `select admin_delete_match_score('<match id>')`, then insert the match in the right month (the insert trigger credits games and closes the pairing).
-- Applied so far: 06, 07 (earlier), 08 `admin_delete_match_score` (November 3, 2026), 09 `close_anon_read` (December 23, 2026). 10 `memberships_2027` is NOT applied: apply it just before the 2027 code deploys.
+- Applied so far: 06, 07 (earlier), 08 `admin_delete_match_score` (November 3, 2026), 09 `close_anon_read` (December 23, 2026). 10 `memberships_2027` (December 25, 2026).
 
 ## Admin Dashboard (`/admin`)
 
@@ -360,7 +360,6 @@ Utility modules in `api/` (no handler, don't count toward limit):
 - `api/supabase_http.py` - Custom Supabase REST client
 - `api/reliability.py` - Automation preflight helpers
 - `api/sentry_init.py` - Sentry initialization
-- `api/draft_review.py` - Temporary: organizer replies from `/draft-2027` (TODO D-1)
 - `api/watchdog.py` - Daily independent job/email checks (called by `api/system.py`)
 - `api/membership_rules.py`, `api/membership_store.py`, `api/membership_emails.py`, `api/league_calendar.py` - Membership rules, data, emails + daily job, month dates
 - `api/__init__.py` - Package init

@@ -35,7 +35,7 @@ To pause another month, add its exact label to `PAUSED_PERIODS` on an organizer'
 
 ## 2027 Memberships: Release Order
 
-Not released yet. The code is on branch `feat/2027-memberships`.
+Approved by Ashley on December 25, 2026. Migration 10 was applied to production that day, before the merge.
 
 1. Organizers approve the wording and send their 2027 announcement before the first automatic email.
 2. Apply `migrations/10_memberships_2027.sql` to production. The old code keeps working with it.

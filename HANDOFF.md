@@ -1,12 +1,10 @@
-## 2027 memberships built, not released — December 23, 2026
+## 2027 memberships released — December 25, 2026
 
-Done: branch `feat/2027-memberships`, worktree `.worktrees/2027-memberships`, local commits only. It has $50 rolling memberships, "I paid" renewals, monthly opt-in, renewal emails, annual standings, admin tools and the CSV report. Checked: every test file passes; the December 30 to February 2 flow ran on a throwaway database built from the production structure, with mail recorded and not sent; pages checked in Chrome. No email was sent, no workflow was run, nothing was pushed.
+Ashley approved on December 25, 2026, 4:04 PM PT, through the owner. The release has $50 rolling memberships, one-tap Venmo renewal, monthly opt-in, renewal emails, annual standings, admin tools and the CSV report. It removes the January hold and the temporary draft page.
 
-Production changes on December 23, 2026: only `migrations/09_close_anon_read.sql`. The public database role now reads 0 rows in the member tables, and the live site still lists its players. Migration 10 is not applied.
+Production: migration 09 (December 23) and migration 10 (December 25; 54 members: 52 with dates, the 2 social members without, none to review). Rehearsed first in a rolled-back transaction. No email was sent and no workflow was run by hand.
 
-Merged December 24, 2026: PR #101 (signup never reopens an admin account) and PR #102 (January 2027 held).
-
-Decisions: TODO M-4 and M-6. Ashley asked for changes on December 25; her wording and the one-tap Venmo renewal are done (TODO D-2). Waiting: her approval on `https://www.networthtennis.com/draft-2027` (PR #103, live December 24, 2026; TODO D-1 and M-3), needed by the evening of December 29. No session polls; when Omar says there is a reply, follow TODO D-1. Do not push this branch or open its PR before that: a passing review merges and deploys. The branch removes the January hold.
+Next checks: December 30, the organizers send their announcement (the site does not send it). December 31, automatic invitations and renewal emails. January 3, final reminder. January 4, pairings: match emails must equal pairings. The watchdog emails the owner if one of these does not run. To go back: RUNBOOK, "2027 Memberships: Release Order".
 
 ## Organizer report recovery — December 3, 2026
 
