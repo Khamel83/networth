@@ -84,3 +84,5 @@ _Avoid_: skipped player, exception player
 Decision: the owner asked to build Ashley's 2027 requirements in a worktree. This replaces the November 25 "No". Ashley may still change the document. Ashley's update made payment an honor system: the member's "I paid" activates the membership, and organizers check Venmo afterwards. Released December 25, 2026, after Ashley's approval. See [handoff](HANDOFF.md).
 
 Decision, December 25, 2026 (owner, after Ashley's review): a renewal is complete when the member taps the dashboard's Venmo button. On a phone Venmo covers the site, so no step may depend on coming back. Organizers still check Venmo afterwards.
+
+Decision, December 25, 2026 (owner): each January the public standings reset, and the skill rating used for matching does not. The rating is rebuilt from every match ever played (`api/ratings.py`), so a reset cannot change it. Checked against production data: ratings and pairs were identical before and after a reset.
