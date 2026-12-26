@@ -532,7 +532,7 @@ class handler(BaseHTTPRequestHandler):
             if existing.error:
                 return self._send_error(500, 'Could not load the membership')
             result = (table('memberships').update(values).eq('player_id', player_id).execute() if existing.data
-                      else table('memberships').insert({'player_id': player_id, **values}))
+                      else table('memberships').insert({'player_id': player_id, **values}).execute())
             if result.error:
                 print(f'set_membership_dates failed: {result.error}')
                 return self._send_error(500, 'Dates not saved')
