@@ -2,7 +2,7 @@
 
 - [x] M-1 Build on branch `feat/2027-memberships` (not pushed, not deployed). Evidence: all test files pass one by one; full January run on a throwaway database with the production structure and recorded mail.
 - [x] M-2 January 2027 held on the live site: PR #102, merged December 24, 2026. The old December 27 and 31 emails and the January 1 pairings do not run. This branch removes the hold (H-1).
-- [ ] M-3 Release approved by Ashley (through the owner), December 25, 2026, 4:04 PM PT. Migration 10 applied; the code goes out with the PR from `feat/2027-memberships`. Next: December 30 the organizers send their announcement; check the December 31 invitations and renewal emails, the January 3 reminder and the January 4 pairings (match emails must equal pairings).
+- [ ] M-3 Release approved by Ashley (through the owner), December 25, 2026, 4:04 PM PT. Live: https://github.com/Khamel83/networth/pull/107, migration 10 applied; live site checked December 25, 4:16 PM PT. Next: December 30 the organizers send their announcement; check the December 31 invitations and renewal emails, the January 3 reminder and the January 4 pairings (match emails must equal pairings).
 - [x] M-4 Decided December 23, 2026 (owner): the 11 members loaded on December 6, 2025 started January 9, 2026; the 2 social members join at $50; the announcement goes out December 30, so automatic emails start December 31; Ashley and Natalie pay and expire like everyone else.
 - [x] M-5 Signup fix released: PR #101, merged December 24, 2026.
 - [x] M-6 Decided December 23, 2026 (owner): no further action after migration 09.

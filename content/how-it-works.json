@@ -5,7 +5,7 @@
       "id": "get-paired",
       "title": "Get Paired",
       "icon": "calendar",
-      "content": "At the start of each month, you'll be automatically paired with an opponent through our league platform. You'll both receive an email connecting you, so all you need to do is reply and coordinate availability.\n\nYou can also check each other's player profiles to see stated availability, but scheduling is always at your mutual convenience."
+      "content": "Before each month, we'll email you to ask if you want to play. Opt in, and we'll pair you with an opponent for the month. You'll both receive an email connecting you, so all you need to do is reply and coordinate availability.\n\nYou can also check each other's player profiles to see stated availability, but scheduling is always at your mutual convenience."
     },
     {
       "id": "play-match",

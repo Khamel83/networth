@@ -162,3 +162,21 @@ def test_plan_is_deterministic_for_same_inputs():
         (pair["player1"]["id"], pair["player2"]["id"])
         for pair in second["pairings"]
     ]
+
+
+def test_new_season_reset_does_not_change_who_plays_whom():
+    # January zeroes the standings; ratings come from every match ever played
+    results = [
+        make_result(winner, 100 * winner + index, player1_wins=winner < 3, period=1 + index)
+        for winner in range(1, 5) for index in range(8)
+    ]
+    kwargs = {"assignment_history": [], "canonical_matches": results, "hard_blocks": [],
+              "period_label": "January 2027", "as_of": "January 2027"}
+    before = [{**make_player(i), "total_games": 90 - i, "matches_played": 8, "rank": i} for i in range(1, 5)]
+    after = [{**player, "total_games": 0, "matches_played": 0, "rank": 5 - player["rank"]} for player in before]
+
+    old, new = build_pairing_plan(before, **kwargs), build_pairing_plan(after, **kwargs)
+
+    assert old["ratings"] == new["ratings"]
+    assert new["ratings"][1]["rating"] > 1500 > new["ratings"][4]["rating"]
+    assert ids_from_plan(new) == ids_from_plan(old) == {frozenset((1, 2)), frozenset((3, 4))}
