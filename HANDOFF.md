@@ -6,6 +6,8 @@ Production: migration 09 (December 23) and migration 10 (December 25; 54 members
 
 December 27, 2026: $50/year wording and month-end memberships are live (PR #113, migration 11). 30 members end January 31, 2027; their first renewal email is December 31. Do not re-run migration 10.
 
+Renewal emails are split since December 27 (PR #116): last-day notices at 9 AM PST, all others between 4 and 5 PM PST, after Resend's 100-a-day limit resets. On December 31 expect the invitations in the morning and 30 renewals after 4 PM.
+
 Next checks: December 30, the organizers send their announcement (the site does not send it). December 31, automatic invitations and renewal emails. January 3, final reminder. January 4, pairings: match emails must equal pairings. The watchdog emails the owner if one of these does not run. To go back: RUNBOOK, "2027 Memberships: Release Order".
 
 ## Organizer report recovery — December 3, 2026
