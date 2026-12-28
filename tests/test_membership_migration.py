@@ -1,4 +1,4 @@
-"""Runs migrations/10 on a real, throwaway Postgres (Docker). Skips without it."""
+"""Runs migrations/10 and 11 on a real, throwaway Postgres (Docker). Skips without it."""
 import shutil
 import subprocess
 import time
@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 MIGRATION = (Path(__file__).parents[1] / 'migrations' / '10_memberships_2027.sql').read_text()
+MONTH_END = (Path(__file__).parents[1] / 'migrations' / '11_membership_month_end.sql').read_text()
 BASE = """
 CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
 CREATE TABLE players (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT, rank INT, total_games INT DEFAULT 0,
@@ -72,7 +73,7 @@ def psql():
         subprocess.run(['docker', 'rm', '-f', name], capture_output=True)
 
 
-def pay(psql, player, paid_on, ok=True, by='NULL', window=30):
+def pay(psql, player, paid_on, ok=True, by='NULL', window=45):
     return psql(f"SELECT kind, status, term_start, term_end FROM record_membership_payment("
                 f"{pid(player)}, '{paid_on}', 50, {window}, {by})", ok)
 
@@ -85,7 +86,7 @@ def dates(psql, player):
 def test_backfill_dates_flags_and_rerun(psql):
     query = "SELECT p.name, start_date, expires_on, needs_review FROM memberships JOIN players p ON p.id = player_id ORDER BY 1"
     assert psql(query).splitlines() == [
-        'ann|2026-01-09|2027-01-09|f',   # Los Angeles date, full 12 months
+        'ann|2026-01-09|2027-01-09|f',   # Los Angeles date, one year; month end comes in 11
         'bea|2026-01-09|2027-01-09|f', 'cat|2026-01-09|2027-01-09|f',   # loaded December 6, 2025
         'dee|||f',                       # social: joins by paying
         'eve|2026-12-06|2027-12-06|f',   # honor system: her own "I paid" counts
@@ -103,24 +104,46 @@ def test_backfill_dates_flags_and_rerun(psql):
     assert psql(payments).splitlines() == expected
 
 
+def test_month_end_moves_every_end_date_and_its_payment(psql):
+    starts = "SELECT player_id, start_date FROM memberships ORDER BY 1"
+    before = psql(starts)
+    for _ in range(2):               # a second run changes nothing
+        psql(MONTH_END)
+        assert psql("SELECT p.name, expires_on FROM memberships JOIN players p ON p.id = player_id "
+                    "WHERE expires_on IS NOT NULL ORDER BY 1").splitlines() == [
+            'ann|2027-01-31', 'bea|2027-01-31', 'cat|2027-01-31', 'eve|2027-12-31']
+        assert psql("SELECT DISTINCT term_end FROM membership_payments WHERE term_end IS NOT NULL ORDER BY 1").splitlines() == [
+            '2027-01-31', '2027-12-31']
+    assert psql(starts) == before
+    assert psql("SELECT month_end('2027-02-10'), month_end('2028-02-29'), month_end('2027-12-31')") == '2027-02-28|2028-02-29|2027-12-31'
+
+
+def test_free_weeks_end_with_the_month(psql):
+    # The year was up January 9: she can still renew January 20 and loses nothing
+    sql = ("BEGIN; SELECT term_start, term_end FROM record_membership_payment(%s, '%s', 50, 45, NULL); ROLLBACK;")
+    assert psql(sql % (pid(3), '2027-01-20')) == '2027-01-31|2028-01-31'
+    assert psql(sql % (pid(3), '2027-01-31')) == '2027-01-31|2028-01-31'
+    assert psql(sql % (pid(3), '2027-02-01')) == '2027-02-01|2028-02-29'
+
+
 def test_active_member_is_extended_from_the_expiration_date_once(psql):
-    assert pay(psql, 1, '2027-01-02') == 'renewed|confirmed|2027-01-09|2028-01-09'
-    assert dates(psql, 1) == '2026-01-09|2028-01-09'
+    assert pay(psql, 1, '2027-01-02') == 'renewed|confirmed|2027-01-31|2028-01-31'
+    assert dates(psql, 1) == '2026-01-09|2028-01-31'
     assert 'renewal not due' in pay(psql, 1, '2027-01-02', ok=False)   # double click
     assert psql(f"SELECT count(*) FROM membership_payments WHERE player_id = {pid(1)}") == '2'
 
 
 def test_expiration_day_still_extends(psql):
-    assert pay(psql, 2, '2027-01-05') == 'renewed|confirmed|2027-01-05|2028-01-05'
+    assert pay(psql, 2, '2027-01-31') == 'renewed|confirmed|2027-01-31|2028-01-31'
 
 
 def test_lapsed_member_starts_a_new_term_on_the_payment_date(psql):
-    assert pay(psql, 5, '2028-03-01') == 'renewed|confirmed|2028-03-01|2029-03-01'
-    assert dates(psql, 5) == '2028-03-01|2029-03-01'
+    assert pay(psql, 5, '2028-03-01') == 'renewed|confirmed|2028-03-01|2029-03-31'
+    assert dates(psql, 5) == '2028-03-01|2029-03-31'
 
 
 def test_member_with_unknown_dates_can_renew(psql):
-    assert pay(psql, 8, '2027-01-02') == 'renewed|confirmed|2027-01-02|2028-01-02'
+    assert pay(psql, 8, '2027-01-02') == 'renewed|confirmed|2027-01-02|2028-01-31'
     assert psql(f"SELECT needs_review FROM memberships WHERE player_id = {pid(8)}") == 'f'
 
 
@@ -132,12 +155,12 @@ def test_social_member_is_only_converted_by_paying(psql):
 
 
 def test_organizer_records_and_rejects(psql):
-    assert pay(psql, 7, '2027-01-02', by="'org'") == 'new|verified|2027-01-02|2028-01-02'
+    assert pay(psql, 7, '2027-01-02', by="'org'") == 'new|verified|2027-01-02|2028-01-31'
     last = f"SELECT id FROM membership_payments WHERE player_id = {pid(7)} ORDER BY created_at DESC LIMIT 1"
     assert psql(f"SELECT status FROM reject_membership_payment(({last}), 'org')") == 'rejected'
     assert dates(psql, 7) == '|'
     assert 'payment not found' in psql(f"SELECT reject_membership_payment(({last}), 'org')", ok=False)
-    assert pay(psql, 7, '2027-01-03') == 'new|confirmed|2027-01-03|2028-01-03'
+    assert pay(psql, 7, '2027-01-03') == 'new|confirmed|2027-01-03|2028-01-31'
     psql(f"UPDATE memberships SET expires_on = '2028-02-01' WHERE player_id = {pid(7)}")
     assert 'dates changed since' in psql(f"SELECT reject_membership_payment(({last}), 'org')", ok=False)
 

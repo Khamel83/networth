@@ -9,15 +9,17 @@ import hashlib
 import hmac
 import io
 import os
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
 # ------------------------------------------------------------------- settings
 MEMBERSHIP_PRICE = 50
 VENMO_HANDLE = 'NCOFFEN'
-RENEWAL_REMINDER_DAYS = (30, 7, 0)   # days before the expiration date
-RENEWAL_WINDOW_DAYS = 30             # how early "Renew" opens; also stops double renewals
+# Every membership ends on the last day of a month, so 31 days before is the day
+# before that month starts (December 31 for January) or a little earlier.
+RENEWAL_REMINDER_DAYS = (31, 7, 0)   # days before the expiration date
+RENEWAL_WINDOW_DAYS = 45             # how early "Renew" opens; also stops double renewals
 EXPIRED_NOTICE_WINDOW_DAYS = 7       # send the "expired" email at most this late
 # No automatic renewal email before this day: the founders' own announcement
 # goes out first (2027 PRD, section 8). It matches the first opt-in invitation.
@@ -48,6 +50,16 @@ def add_year(day):
         return day.replace(year=day.year + 1)
     except ValueError:
         return day.replace(year=day.year + 1, day=28)
+
+
+def month_end(day):
+    """Last day of that month, matching month_end() in migration 11."""
+    return (day.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+
+
+def term_end(start):
+    """A year, then to the end of that month: January 9, 2026 -> January 31, 2027."""
+    return month_end(add_year(start))
 
 
 def long_date(day):
@@ -87,8 +99,8 @@ def current_term_start(membership, today):
     expires = as_date((membership or {}).get('expires_on'))
     if not start or not expires:
         return None
-    while add_year(start) <= today and add_year(start) < expires:
-        start = add_year(start)
+    while term_end(start) <= today and term_end(start) < expires:
+        start = term_end(start)
     return start
 
 
@@ -128,7 +140,7 @@ def is_league_player(player):
 def renewal_notice(membership, today):
     """The one notice this member should have had by today, or None.
 
-    Returns '30', '7', '0' or 'expired'. A missed day is caught up by the next
+    Returns '31', '7', '0' or 'expired'. A missed day is caught up by the next
     run, and the ledger key (stage + expiration date) stops a second copy. A
     renewal moves the expiration date, so the old reminders simply stop.
     """

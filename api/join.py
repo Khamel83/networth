@@ -132,7 +132,7 @@ class handler(BaseHTTPRequestHandler):
                         raise
 
                 if result.data and len(result.data) > 0:
-                    # Record "I paid" and start the 12 months. The account already
+                    # Record "I paid" and start the year. The account already
                     # exists, so a failure here must not look like a failed signup:
                     # the member can confirm the payment on their dashboard.
                     from api.supabase_http import rpc

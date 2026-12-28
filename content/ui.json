@@ -36,7 +36,7 @@
     "membershipTier": {
       "heading": "Membership Type",
       "player": {
-        "label": "Membership - $50 for 12 months",
+        "label": "Membership - $50/year",
         "description": "Monthly match assignments plus access to all league events and community."
       }
     },
