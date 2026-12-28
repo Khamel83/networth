@@ -4,6 +4,8 @@ Ashley approved on December 25, 2026, 4:04 PM PT, through the owner. The release
 
 Production: migration 09 (December 23) and migration 10 (December 25; 54 members: 52 with dates, the 2 social members without, none to review). Rehearsed first in a rolled-back transaction. No email was sent and no workflow was run by hand.
 
+December 27, 2026: $50/year wording and month-end memberships are live (PR #113, migration 11). 30 members end January 31, 2027; their first renewal email is December 31. Do not re-run migration 10.
+
 Next checks: December 30, the organizers send their announcement (the site does not send it). December 31, automatic invitations and renewal emails. January 3, final reminder. January 4, pairings: match emails must equal pairings. The watchdog emails the owner if one of these does not run. To go back: RUNBOOK, "2027 Memberships: Release Order".
 
 ## Organizer report recovery — December 3, 2026

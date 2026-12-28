@@ -79,7 +79,7 @@ Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to t
   It returns `[]` with HTTP 201 for DDL. Use `begin; ...; commit;` for data fixes so they are all or nothing.
 - **Verify after DDL:** `select proname from pg_proc where proname = '<function>'`.
 - **Move a score to another month:** inside one transaction run `select admin_delete_match_score('<match id>')`, then insert the match in the right month (the insert trigger credits games and closes the pairing).
-- Applied so far: 06, 07 (earlier), 08 `admin_delete_match_score` (November 3, 2026), 09 `close_anon_read` (December 23, 2026). 10 `memberships_2027` (December 25, 2026).
+- Applied so far: 06, 07 (earlier), 08 `admin_delete_match_score` (November 3, 2026), 09 `close_anon_read` (December 23, 2026). 10 `memberships_2027` (December 25, 2026); 11 month-end memberships (December 27, 2026).
 
 ## Admin Dashboard (`/admin`)
 
