@@ -94,11 +94,33 @@ def test_open_cycle_closes_the_day_before_pairings(today, period):
 
 
 @pytest.mark.parametrize('days, stage', [
-    (31, None), (30, '30'), (20, '30'), (7, '7'), (3, '7'), (0, '0'), (-1, 'expired'), (-7, 'expired'), (-8, None),
+    (32, None), (31, '31'), (20, '31'), (7, '7'), (3, '7'), (0, '0'), (-1, 'expired'), (-7, 'expired'), (-8, None),
 ])
 def test_renewal_stage_by_days_left(days, stage):
     today = date(2027, 6, 1)
     assert rules.renewal_notice(term('a', str(today + timedelta(days=days))), today) == stage
+
+
+def test_every_term_runs_to_the_end_of_its_month():
+    assert rules.term_end(date(2026, 1, 9)) == date(2027, 1, 31)
+    assert rules.term_end(date(2027, 1, 31)) == date(2028, 1, 31)
+    assert rules.term_end(date(2027, 2, 3)) == date(2028, 2, 29)
+    assert rules.term_end(date(2028, 2, 29)) == date(2029, 2, 28)
+    assert rules.term_end(date(2026, 12, 6)) == date(2027, 12, 31)
+
+
+def test_january_members_in_the_2027_launch():
+    m = {'start_date': '2026-01-09', 'expires_on': '2027-01-31'}
+    # Renew is open before the founders' announcement, and the first email is December 31
+    assert rules.membership_view(m, None, date(2026, 12, 27))['can_renew'] is True
+    assert [rules.renewal_notice(m, day) for day in (
+        date(2026, 12, 30), date(2026, 12, 31), date(2027, 1, 24), date(2027, 1, 31), date(2027, 2, 1),
+    )] == [None, '31', '7', '0', 'expired']
+    # The free weeks belong to the year that is ending
+    free_weeks = rules.membership_view(m, None, date(2027, 1, 20))
+    assert free_weeks['status'] == 'active' and free_weeks['start_date'] == '2026-01-09'
+    renewed = rules.membership_view({**m, 'expires_on': '2028-01-31'}, None, date(2027, 2, 1))
+    assert renewed['start_date'] == '2027-01-31' and renewed['can_renew'] is False
 
 
 def test_no_renewal_mail_before_the_announcement_or_for_unknown_dates():
@@ -289,7 +311,7 @@ def test_member_messages_give_dates_without_the_day_of_the_week():
     amy = player('amy')
     messages = [em.opt_in_message(action, amy, 'January 2027')
                 for action in ('send_opt_in_invitation', 'send_opt_in_reminder')]
-    messages += [em.renewal_message(amy, stage, '2027-01-09') for stage in ('30', '7', '0', 'expired')]
+    messages += [em.renewal_message(amy, stage, '2027-01-09') for stage in ('31', '7', '0', 'expired')]
     messages.append(em.renewal_confirmation_message(amy, '2027-01-09'))
     for message in messages:
         assert not [day for day in calendar.day_name if day in message['subject'] + message['html']]
@@ -305,7 +327,7 @@ def test_renewal_notices_are_sent_once_and_failed_ones_are_retried():
             email_delivery_log=[
                 {'action': RENEWAL_ACTION, 'message_key': f'{RENEWAL_ACTION}:2027-05-31:7|2027-06-08|amy', 'delivery_status': 'accepted'},
                 {'action': RENEWAL_ACTION, 'message_key': f'{RENEWAL_ACTION}:2027-05-31:7|2027-06-08|bea', 'delivery_status': 'failed'},
-                {'action': RENEWAL_ACTION, 'message_key': f'{RENEWAL_ACTION}:2027-05-09:30|2027-06-08|cat', 'delivery_status': 'accepted'},
+                {'action': RENEWAL_ACTION, 'message_key': f'{RENEWAL_ACTION}:2027-05-09:31|2027-06-08|cat', 'delivery_status': 'accepted'},
             ])
     due, error = renewal_recipients(db, today)
     assert error is None
@@ -389,7 +411,7 @@ def test_admin_dates_clear_the_review_flag():
             memberships=[term('amy', None, needs_review=True, review_reason='?')])
     assert admin(db, {'action': 'set_membership_dates', 'start_date': '2026-01-09', 'expires_on': '2027-01-09'})[0] == 200
     row = db.tables['memberships'][0]
-    assert row['expires_on'] == '2027-01-09' and row['needs_review'] is False and row['review_reason'] is None
+    assert row['expires_on'] == '2027-01-31' and row['needs_review'] is False and row['review_reason'] is None
     assert db.tables['players'][0]['membership_tier'] == 'player'
     for start, end in (('2027-01-09', '2026-01-09'), ('nope', '2027-01-09'), ('', '')):
         assert admin(db, {'action': 'set_membership_dates', 'start_date': start, 'expires_on': end})[0] == 400

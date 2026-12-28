@@ -46,6 +46,8 @@ Approved by Ashley on December 25, 2026. Migration 10 was applied to production 
 
 If the release date moves, change `SPECIAL_CYCLES` and `RENEWAL_EMAILS_START`, and the one-time crons in `biweekly-emails.yml`.
 
+**Month-end rule (December 27, 2026):** `migrations/11_membership_month_end.sql` moves every end date to the last day of its month and replaces `record_membership_payment`. Do not re-run migration 10 after it, because that restores the older function.
+
 To go back: revert the merge. The new tables do no harm. Scores entered after January 1 stay correct, because `players.total_games` keeps the current season.
 
 ---
@@ -84,7 +86,7 @@ A member who checks "I paid" on `/join`, or taps the Venmo button on the dashboa
 1. **Members**, filter **Payment not verified**: compare with Venmo
 2. Click **Edit**, then **Verify**, or **Not received** (the membership goes back to its earlier dates)
 3. A member paid but did not renew on the site: enter the day in **Paid on** and click **Record a $50 Payment**
-4. Wrong or missing dates (filter **Needs review**): set **Start date** and **Last day**, then **Save Dates**
+4. Wrong or missing dates (filter **Needs review**): set **Start date** and **Last day**, then **Save Dates**. The last day is saved as the end of that month
 
 ### Enter or Fix a Score
 

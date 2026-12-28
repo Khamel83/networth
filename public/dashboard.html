@@ -1556,7 +1556,7 @@
                 membership: {
                     status: ['expired', 'review'].includes(kind) ? kind : 'active',
                     expires_on: left === null ? null : day(left), days_left: left,
-                    can_renew: left === null || left <= 30, price: 50, venmo_url: '#',
+                    can_renew: left === null || left <= 45, price: 50, venmo_url: '#',
                 },
                 participation: {
                     period: 'January 2027', opted_in: kind === 'in', closes_on: '2027-01-03',
@@ -1568,7 +1568,7 @@
         function previewRenewed() {
             const data = previewMembership();
             const end = new Date();
-            end.setFullYear(end.getFullYear() + 1);
+            end.setFullYear(end.getFullYear() + 1, end.getMonth() + 1, 0);   // last day of the month
             Object.assign(data.membership, { status: 'active', can_renew: false, expires_on: end.toLocaleDateString('en-CA') });
             return { ...data, message: "You're all set! Your membership is active." };
         }
@@ -1603,11 +1603,12 @@
         function renderMembership({ membership: m, participation: p }) {
             const lead = document.getElementById('membership-lead');
             const active = m.status === 'active';
-            const renewText = `Tap to pay $${m.price} on Venmo and you're renewed for 12 months.`;
+            const renewText = `Tap to pay $${m.price} on Venmo and you're renewed for another year.`;
             if (active) {
                 setBadge('membership-badge', m.can_renew ? 'Ends soon' : 'Active', m.can_renew ? 'neutral' : 'active');
-                lead.textContent = `Your membership runs through ${longDate(m.expires_on)}.`
-                    + (m.can_renew ? ` ${renewText} Your new year starts when this one ends.` : '');
+                lead.textContent = m.can_renew
+                    ? `Your membership runs through ${longDate(m.expires_on)}, so you have until then to renew. ${renewText} Your new year starts when this one ends.`
+                    : `Your membership runs through ${longDate(m.expires_on)}.`;
             } else if (m.status === 'expired') {
                 setBadge('membership-badge', 'Expired', 'paused');
                 lead.textContent = `Your membership ended on ${longDate(m.expires_on)}. ${renewText} Your match history is safe.`;
@@ -1616,7 +1617,7 @@
                 lead.textContent = `The organizers are confirming your membership dates, so you don't need to do anything. Starting a new membership? Tap to pay $${m.price} on Venmo.`;
             } else {
                 setBadge('membership-badge', 'Payment needed', 'neutral');
-                lead.textContent = `Tap to pay $${m.price} on Venmo and your 12 months start today.`;
+                lead.textContent = `Tap to pay $${m.price} on Venmo and your year starts today.`;
             }
             document.getElementById('renew-step').classList.toggle('hidden', !m.can_renew);
             // Renewal due: put it first, so the button is on a phone's first screen

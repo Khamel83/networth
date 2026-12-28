@@ -911,7 +911,7 @@
                         <select class="period-select" id="member-filter" aria-label="Show members" onchange="applyMemberFilter()">
                             <option value="all">All members</option>
                             <option value="active">Active</option>
-                            <option value="ending">Ending in 30 days</option>
+                            <option value="ending">Ending soon</option>
                             <option value="expired">Expired</option>
                             <option value="new">New</option>
                             <option value="renewed">Renewed</option>
@@ -1024,7 +1024,7 @@
                             <input type="date" id="edit-start">
                         </div>
                         <div class="form-group">
-                            <label for="edit-expires">Last day</label>
+                            <label for="edit-expires">Last day (saves as month end)</label>
                             <input type="date" id="edit-expires">
                         </div>
                     </div>
@@ -1309,7 +1309,7 @@
         const MEMBER_FILTERS = {
             all: () => true,
             active: m => m.status === 'active',
-            ending: m => m.status === 'active' && m.days_left <= 30,
+            ending: m => m.status === 'active' && m.can_renew,
             expired: m => m.status === 'expired',
             new: m => m.payment_kind === 'new',
             renewed: m => m.payment_kind === 'renewed',

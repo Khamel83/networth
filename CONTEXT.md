@@ -85,4 +85,6 @@ Decision: the owner asked to build Ashley's 2027 requirements in a worktree. Thi
 
 Decision, December 25, 2026 (owner, after Ashley's review): a renewal is complete when the member taps the dashboard's Venmo button. On a phone Venmo covers the site, so no step may depend on coming back. Organizers still check Venmo afterwards.
 
+Decision, December 27, 2026 (Ashley, through the owner): the price is written "$50/year", not "$50 for 12 months". A membership runs to the last day of the month in which its year is up, so a January 9 member has until January 31 to renew. The next year starts when this one ends.
+
 Decision, December 25, 2026 (owner): each January the public standings reset, and the skill rating used for matching does not. The rating is rebuilt from every match ever played (`api/ratings.py`), so a reset cannot change it. Checked against production data: ratings and pairs were identical before and after a reset.

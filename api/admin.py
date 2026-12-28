@@ -463,7 +463,7 @@ class handler(BaseHTTPRequestHandler):
         """Organizer corrections. None of these is needed for a member's own
         payment or opt-in to work: the league runs on the honor system."""
         from api.league_calendar import cycle_dates, open_cycle
-        from api.membership_rules import as_date, league_today
+        from api.membership_rules import RENEWAL_WINDOW_DAYS, as_date, league_today, long_date, month_end
         from api.membership_store import record_payment, set_participation
         from api.supabase_http import rpc, table
 
@@ -476,7 +476,7 @@ class handler(BaseHTTPRequestHandler):
                 return self._send_error(400, "The payment date can't be in the future")
             payment, error = record_payment(rpc, player_id, recorded_by=admin_email, paid_on=paid_on)
             if error and 'renewal not due' in error:
-                return self._send_error(409, 'This membership has more than 30 days left, so nothing was added. '
+                return self._send_error(409, f'This membership has more than {RENEWAL_WINDOW_DAYS} days left, so nothing was added. '
                                              'To change it anyway, edit the dates.')
             if error:
                 print(f'record_payment failed: {error}')
@@ -523,6 +523,7 @@ class handler(BaseHTTPRequestHandler):
                 return self._send_error(400, 'Enter valid dates')
             if not start or not end or end <= start:
                 return self._send_error(400, 'Enter a start date and a later expiration date')
+            end = month_end(end)     # every membership runs to the end of its month
             values = {
                 'start_date': start.isoformat(), 'expires_on': end.isoformat(),
                 'needs_review': False, 'review_reason': None,
@@ -541,7 +542,7 @@ class handler(BaseHTTPRequestHandler):
                 .eq('id', player_id).eq('membership_tier', 'social_butterfly').execute()
             if moved.error:
                 return self._send_error(500, 'Dates saved, but the member is still marked as social. Please try again.')
-            return self._send_success({'message': 'Membership dates saved'})
+            return self._send_success({'message': f'Dates saved. The membership runs through {long_date(end)}.'})
 
         # set_participation: for a member who asked an organizer directly
         period = open_cycle(league_today())

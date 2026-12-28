@@ -1,6 +1,6 @@
 ## 2027 memberships released — December 25, 2026
 
-Ashley approved on December 25, 2026, 4:04 PM PT, through the owner. The release has $50 rolling memberships, one-tap Venmo renewal, monthly opt-in, renewal emails, annual standings, admin tools and the CSV report. It removes the January hold and the temporary draft page.
+Ashley approved on December 25, 2026, 4:04 PM PT, through the owner. The release has $50/year memberships (since December 27 they run to the end of the month, see CONTEXT.md), one-tap Venmo renewal, monthly opt-in, renewal emails, annual standings, admin tools and the CSV report. It removes the January hold and the temporary draft page.
 
 Production: migration 09 (December 23) and migration 10 (December 25; 54 members: 52 with dates, the 2 social members without, none to review). Rehearsed first in a rolled-back transaction. No email was sent and no workflow was run by hand.
 

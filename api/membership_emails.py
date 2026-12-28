@@ -74,22 +74,23 @@ def opt_in_message(action, player, period):
 
 
 def renewal_message(player, stage, expires_on):
-    """Renewal reminder ('30', '7', '0') or 'expired' notice."""
+    """Renewal reminder ('31', '7', '0') or 'expired' notice."""
     day = long_date(expires_on)
-    renew = f"""                <p>Membership is <strong>${MEMBERSHIP_PRICE}</strong> for 12 months. Renew on your dashboard: tap the button to pay on Venmo, and you're renewed.</p>
+    renew = f"""                <p>Membership is <strong>${MEMBERSHIP_PRICE}/year</strong>. Renew on your dashboard: tap the button to pay on Venmo, and you're renewed.</p>
 %BUTTON%"""
     if stage == 'expired':
         heading, subject = 'Your Membership Has Ended', 'Your Net Worth Tennis membership has ended'
         body = f"""                <p>Your membership ended on <strong>{day}</strong>, so you won't be matched for now.</p>
 {renew}
-                <p>Your profile and match history are safe. When you renew, a new 12 months starts that day, and you can opt in to matches again.</p>"""
+                <p>Your profile and match history are safe. When you renew, your new year starts that day, and you can opt in to matches again.</p>"""
     else:
         ends = 'ends today' if stage == '0' else 'ends soon'
-        closing = "Can't wait to play!" if stage == '0' else 'We hope to see you on the court!'
+        closing = ("Renew today and your next year starts when this one ends. Can't wait to play!" if stage == '0'
+                   else "Renew early and you don't lose any time: your next year starts when this one ends. We hope to see you on the court!")
         heading, subject = 'Time to Renew', f'Your Net Worth Tennis membership {ends}'
-        body = f"""                <p>Your membership runs through <strong>{day}</strong>{' (today)' if stage == '0' else ''}.</p>
+        body = f"""                <p>Your membership runs through <strong>{day}</strong>{' (today)' if stage == '0' else ''}, so {'today is the last day' if stage == '0' else 'you have until then'} to renew.</p>
 {renew}
-                <p>Renew by then and your next 12 months start from that date. {closing}</p>"""
+                <p>{closing}</p>"""
     return _message(player['email'], subject,
                     _page(heading, player.get('name'), body, 'Renew My Membership', f'{SITE}/dashboard'))
 

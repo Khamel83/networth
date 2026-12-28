@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 from api.membership_rules import MEMBERSHIP_PRICE, venmo_url  # noqa: E402
 
 JOIN = (ROOT / 'public' / 'join.html').read_text(encoding='utf-8')
-OLD_COPY = ('$35', '$45', 'Social Butterfl', 'Sit Out', 'sit out', 'Sitting Out')
+OLD_COPY = ('12 months', '$35', '$45', 'Social Butterfl', 'Sit Out', 'sit out', 'Sitting Out')
 
 
 def test_join_page_links_to_prefilled_venmo_payment():
@@ -36,7 +36,7 @@ def test_the_venmo_tap_renews_without_a_second_step():
 def test_renewal_emails_match_the_one_tap_flow():
     from api.membership_emails import renewal_confirmation_message, renewal_message
     member = {'id': 'amy', 'name': 'Amy', 'email': 'amy@example.net'}
-    for stage in ('30', '7', '0', 'expired'):
+    for stage in ('31', '7', '0', 'expired'):
         assert 'I paid' not in renewal_message(member, stage, '2027-01-09')['html']
     # Someone who backed out of Venmo still gets the payment link
     assert venmo_url() in html.unescape(renewal_confirmation_message(member, '2028-01-09')['html'])
