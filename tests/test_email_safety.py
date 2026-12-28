@@ -247,8 +247,8 @@ def test_deprecated_match_email_action_cannot_send(monkeypatch):
     table.assert_not_called()
 
 
-def test_public_players_response_contains_only_allowlisted_fields():
-    from api.players import PUBLIC_PLAYER_FIELDS, handler
+def test_member_list_contains_only_allowlisted_fields():
+    from api.players import STANDINGS_FIELDS, handler
 
     class FakeQuery:
         def select(self, _columns):
@@ -283,11 +283,12 @@ def test_public_players_response_contains_only_allowlisted_fields():
             }], error=None)
 
     instance = _handler_request(handler, {})
-    with patch('api.supabase_http.table', return_value=FakeQuery()):
+    with patch('api.supabase_http.table', return_value=FakeQuery()), \
+            patch('api.auth.verify_session', return_value='member@example.com'):
         instance.do_GET()
 
     payload = json.loads(instance.wfile.write.call_args[0][0].decode())
-    assert set(payload['players'][0]) == set(PUBLIC_PLAYER_FIELDS)
+    assert set(payload['players'][0]) == set(STANDINGS_FIELDS)
     assert 'email' not in payload['players'][0]
     assert 'phone' not in payload['players'][0]
     assert 'is_admin' not in payload['players'][0]

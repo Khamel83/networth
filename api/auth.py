@@ -67,6 +67,11 @@ def verify_session(token: str):
         return None
 
 
+def signed_in_email(handler):
+    """The signed-in member's email from the request's session token, or None."""
+    return verify_session((handler.headers.get('Authorization') or '').replace('Bearer ', '').strip())
+
+
 def _safe_player(player: dict) -> dict:
     """Strip sensitive fields before returning player data to client."""
     sensitive = ('password_hash', 'password_reset_token', 'password_reset_expires')

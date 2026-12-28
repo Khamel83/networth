@@ -437,6 +437,11 @@
             background: rgba(255, 255, 255, 0.1);
         }
 
+        .rankings-note {
+            padding: 2rem;
+            text-align: center;
+        }
+
         .rankings-row:last-child {
             border-bottom: none;
         }
@@ -1174,13 +1179,6 @@
             }
         }
 
-        // Fallback data
-        const fallbackPlayers = [
-            { rank: 1, name: "Kim Ndombe", total_games: 51, matches_played: 5 },
-            { rank: 2, name: "Natalie Coffen", total_games: 50, matches_played: 6 },
-            { rank: 3, name: "Sara Chrisman", total_games: 49, matches_played: 5 },
-        ];
-
         function renderRankings(players) {
             const container = document.getElementById('rankings-rows');
             const loggedIn = isLoggedIn();
@@ -1215,22 +1213,25 @@
             }).join('');
         }
 
+        // Standings are for members; the site answers 401 to anyone else.
         async function loadPlayers() {
+            if (!isLoggedIn()) return;
+            const container = document.getElementById('rankings-rows');
             try {
-                const response = await fetch('/api/players');
-                const data = await response.json();
-                if (data.success && data.players && data.players.length > 0) {
-                    // Older non-playing accounts are not ranked
-                    // API returns players sorted by total_games DESC - use that order
-                    const activePlayers = data.players
-                        .filter(p => p.membership_tier !== 'social_butterfly');
-                    renderRankings(activePlayers);
-                } else {
-                    renderRankings(fallbackPlayers);
+                const response = await fetch('/api/players', {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('networth_token')}` }
+                });
+                if (response.status === 401) {
+                    container.innerHTML = '<p class="rankings-note"><a href="/login">Log in again</a> to see the rankings.</p>';
+                    return;
                 }
+                const data = await response.json();
+                if (!data.success) throw new Error(data.error);
+                // Older non-playing accounts are not ranked. The order is the rank.
+                renderRankings(data.players.filter(p => p.membership_tier !== 'social_butterfly'));
             } catch (err) {
                 console.error('Failed to load players:', err);
-                renderRankings(fallbackPlayers);
+                container.innerHTML = '<p class="rankings-note">The rankings did not load. Please try again.</p>';
             }
         }
 
