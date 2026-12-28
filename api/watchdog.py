@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 from html import escape
 
 from api.league_calendar import cycle_dates, is_paused_period, next_period
+from api.membership_emails import daily_label
 from api.membership_rules import RENEWAL_EMAILS_START
 
 # Statuses in automation_runs that mean a job did not finish cleanly
@@ -65,10 +66,12 @@ def expected_jobs(today):
     if 16 <= day <= 23 and not is_paused_period(this_month):
         jobs.append(('send_midmonth_reminders', this_month, f'{this_month} mid-month reminders (15th)'))
 
-    # The daily membership job runs an hour after this check: look at yesterday
+    # Both daily membership runs start after this check: look at yesterday
     yesterday = today - timedelta(days=1)
     if yesterday >= RENEWAL_EMAILS_START:
-        jobs.append(('membership_daily', yesterday.isoformat(), f'Daily membership job for {yesterday.isoformat()}'))
+        for afternoon, name in ((False, 'Morning'), (True, 'Afternoon')):
+            jobs.append(('membership_daily', daily_label(yesterday, afternoon),
+                         f'{name} membership job for {yesterday.isoformat()}'))
     return jobs
 
 

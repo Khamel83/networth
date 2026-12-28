@@ -222,8 +222,10 @@ def test_daily_membership_job_is_scheduled_and_watched():
     from pathlib import Path
     config = json.loads((Path(__file__).resolve().parents[1] / 'vercel.json').read_text())
     assert {'path': '/api/system?action=membership_daily', 'schedule': '0 17 * * *'} in config['crons']
+    # After midnight UTC, when Resend's 100-a-day limit resets
+    assert {'path': '/api/system?action=membership_afternoon', 'schedule': '30 0 * * *'} in config['crons']
     assert not any(a == 'membership_daily' for a, _ in _actions(2026, 12, 31))
-    assert ('membership_daily', '2026-12-31') in _actions(2027, 1, 1)
+    assert {('membership_daily', '2026-12-31'), ('membership_daily', '2026-12-31-pm')} <= set(_actions(2027, 1, 1))
 
 
 def test_duplicate_accepted_rows_do_not_hide_a_missing_match_email():

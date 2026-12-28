@@ -180,16 +180,27 @@ def rebuild_messages(table, action, period, rows):
 
 
 # ------------------------------------------------------------------- daily job
-def run_daily(table, rpc, today):
+def daily_label(day, afternoon=False):
+    """Names one run. The two runs of a day must never share a delivery key."""
+    return day.isoformat() + ('-pm' if afternoon else '')
+
+
+def run_daily(table, rpc, today, afternoon=False):
     """Start the new season on time, then send the renewal notices due today.
 
-    Returns (result, error). Runs once a day behind a database lock; a missed
-    day is caught up by the next one.
+    Resend's free plan allows 100 emails per UTC day, and that day ends at
+    4 PM PST. The morning run sends only the last-day notices. The afternoon
+    run, after the limit resets, sends everything still due, so the 31-day,
+    7-day and expired notices never share a limit with that morning's
+    invitations or match emails.
+
+    Returns (result, error). Each run happens once a day behind a database
+    lock; a missed run is caught up by the next one.
     """
     from api.email import _deliver_scheduled_batches
     from api.reliability import try_start_run, update_run
 
-    label = today.isoformat()
+    label = daily_label(today, afternoon)
     run_id, lock_error = try_start_run(DAILY_ACTION, label, {'source': 'api/system'})
     if lock_error:
         return ({'outcome': 'already_complete', 'sent': 0}, None) if 'already exists' in lock_error else (None, lock_error)
@@ -207,6 +218,8 @@ def run_daily(table, rpc, today):
         due, error = renewal_recipients(table, today)
         if error:
             return fail(error)
+        if not afternoon:
+            due = [item for item in due if item[2] == '0']
         delivery = _deliver_scheduled_batches(
             RENEWAL_ACTION, label, 'renewal_notice',
             [{'logical_id': key, 'recipient_emails': [player['email']]} for key, player, _, _ in due],

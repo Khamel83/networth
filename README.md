@@ -30,7 +30,7 @@ Daily safety net (`.github/workflows/daily-health-check.yml`):
 - fails if the current month's pairings are missing after the 1st
 - GitHub step summary only; no email alert path
 
-Daily membership job (Vercel Cron): `GET /api/system?action=membership_daily` sends renewal emails (30 days, 7 days, the day, and once after the end) and starts the new season in January.
+Daily membership job (Vercel Cron): in the morning `GET /api/system?action=membership_daily` sends the last-day renewal emails and starts the new season in January; in the afternoon `action=membership_afternoon` sends the others (31 days, 7 days, and once after the end).
 
 Independent watchdog (Vercel Cron, not GitHub): daily at 9am PT, `GET /api/system?action=watchdog` checks that every scheduled job ran and every email was accepted, and emails the owner (`ADMIN_EMAIL`) through Resend if anything is wrong. Monthly all-clear on the 3rd.
 

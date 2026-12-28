@@ -60,7 +60,8 @@ These processes run without any human intervention:
 |----------|--------------|--------|
 | Five days before month end, 9am PST | Opt-in invitation for next month | GitHub Actions |
 | Last day of month, 9am PST | Final reminder to active members who did not answer | GitHub Actions |
-| Daily, 9 AM PST / 10 AM PDT | Renewal emails; new season in January | Vercel Cron |
+| Daily, 9 AM PST / 10 AM PDT | Last-day renewal emails; new season in January | Vercel Cron |
+| Daily, between 4 and 5 PM PST / 5 and 6 PM PDT | All other renewal emails (31 days, 7 days, ended). In the afternoon on purpose: Resend's free plan allows 100 emails per UTC day and refuses the rest, so these do not share a limit with the morning invitations or match emails. | Vercel Cron |
 | 1st of month, 9am PT | Pairings generated + match emails sent | GitHub Actions |
 | 1st of month, 1pm PDT / noon PST | Read-only post-generation pairing check | GitHub Actions |
 | 15th of month, 9am PT | Mid-month reminder emails sent | GitHub Actions |
