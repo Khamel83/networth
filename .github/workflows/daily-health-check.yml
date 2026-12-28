@@ -2,7 +2,7 @@ name: Daily Health Check
 
 on:
   schedule:
-    - cron: '0 16 * * *'
+    - cron: '41 16 * * *'
   workflow_dispatch:
 
 permissions:

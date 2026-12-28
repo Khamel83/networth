@@ -3,7 +3,7 @@ name: Keep Supabase Alive
 on:
   schedule:
     # Every 5 days (well under 7 day pause limit)
-    - cron: '0 12 */5 * *'
+    - cron: '37 12 */5 * *'
   workflow_dispatch: # Manual trigger
 
 permissions:

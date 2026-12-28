@@ -4,8 +4,29 @@ Reliability helpers for scheduled automation.
 These helpers are best-effort: if reliability tables are not migrated yet,
 core API behavior still runs.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, Optional, Tuple
+
+
+# A run counts as stale only after it has been 'running' this long. Serverless
+# functions end well before this, so an older 'running' row is orphaned.
+STALE_RUN_AFTER = timedelta(minutes=15)
+
+
+def is_stale_run(started_at, now) -> bool:
+    """True only when started_at parses and is older than STALE_RUN_AFTER.
+
+    A missing or unreadable timestamp is never stale: leave that lock alone.
+    """
+    if not started_at:
+        return False
+    try:
+        started = datetime.fromisoformat(str(started_at).replace('Z', '+00:00'))
+    except ValueError:
+        return False
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=timezone.utc)
+    return now - started > STALE_RUN_AFTER
 
 
 def _utc_now_iso() -> str:
@@ -51,13 +72,18 @@ def try_start_run(action: str, period_label: str, metadata: Optional[Dict[str, A
         # Lock rule is enforced by the partial unique index on action+period for
         # active statuses. Insert directly so concurrent invocations cannot both
         # pass a read-then-insert check.
-        created = table('automation_runs').insert({
-            "action": action,
-            "period_label": period_label,
-            "status": "running",
-            "started_at": _utc_now_iso(),
-            "summary_json": metadata or {},
-        }).execute()
+        def insert():
+            return table('automation_runs').insert({
+                "action": action,
+                "period_label": period_label,
+                "status": "running",
+                "started_at": _utc_now_iso(),
+                "summary_json": metadata or {},
+            }).execute()
+
+        created = insert()
+        if created.error and _is_unique_conflict(created.error) and _expire_stale_run(table, action, period_label):
+            created = insert()
 
         if created.error:
             if _is_missing_table_error(created.error):
@@ -73,6 +99,40 @@ def try_start_run(action: str, period_label: str, metadata: Optional[Dict[str, A
     except Exception:
         # Reliability layer should never crash business logic.
         return None, None
+
+
+def _expire_stale_run(table, action: str, period_label: str) -> bool:
+    """Release the lock of a run that died without finishing."""
+    try:
+        running = table('automation_runs').select('id,started_at').eq('action', action).eq(
+            'period_label', period_label).eq('status', 'running').execute()
+        now = datetime.now(timezone.utc)
+        stale = [r for r in running.data or [] if is_stale_run(r.get('started_at'), now)]
+        for row in stale:
+            table('automation_runs').update({
+                "status": "failed_terminal",
+                "ended_at": _utc_now_iso(),
+                "error_json": {"reason": "run died without finishing; lock released by the next run"},
+            }).eq('id', row['id']).eq('status', 'running').execute()
+        return bool(stale) and not running.error
+    except Exception:
+        return False   # keep the lock when its age is unknown
+
+
+def run_statuses(action: str, period_label: str):
+    """(rows newest first, error) for one job."""
+    from api.supabase_http import table
+    result = table('automation_runs').select('id,status,started_at').eq('action', action).eq(
+        'period_label', period_label).order('started_at', desc=True).execute()
+    return result.data or [], result.error
+
+
+def mark_repaired(action: str, period_label: str) -> None:
+    """Close a job whose emails were finished later, so the watchdog stops."""
+    runs, error = run_statuses(action, period_label)
+    if error or not runs or any(r['status'] in ('succeeded', 'repaired') for r in runs):
+        return
+    update_run(runs[0]['id'], 'repaired')
 
 
 def append_event(run_id: Optional[str], phase: str, severity: str, message: str, payload: Optional[Dict[str, Any]] = None) -> None:

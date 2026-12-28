@@ -461,14 +461,20 @@ class handler(BaseHTTPRequestHandler):
                                       f"Pairings open on {pairings_on.strftime('%B')} {pairings_on.day}.")
                 return
 
-            run_id, lock_error = try_start_run('generate_pairings', period_label, {
-                'source': 'api/pairings',
-                'period_type': period_type,
-            })
-            self._run_id = run_id
-            if lock_error and not dry_run:
-                self._send_error(409, lock_error)
-                return
+            # A preview writes nothing, so it must not take the month's lock:
+            # the real run would then be refused.
+            if not dry_run:
+                run_id, lock_error = try_start_run('generate_pairings', period_label, {
+                    'source': 'api/pairings',
+                    'period_type': period_type,
+                })
+                self._run_id = run_id
+                if lock_error:
+                    self._send_error(409, lock_error)
+                    return
+                if not run_id:
+                    self._send_error(503, 'Could not get the database lock; nothing was created')
+                    return
 
             ok, preflight_details = preflight(
                 required_env=['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'RESEND_API_KEY'],

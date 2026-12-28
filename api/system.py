@@ -14,29 +14,9 @@ from datetime import datetime, timedelta, timezone
 
 # Initialize Sentry for error tracking
 from api.sentry_init import init_sentry
-from api.reliability import preflight, try_start_run, append_event, update_run
+from api.reliability import preflight, try_start_run, append_event, update_run, is_stale_run
 from api.email_policy import delivery_mode, require_cron_secret
 init_sentry()
-
-# A run counts as stale only after it has been 'running' this long. Serverless
-# functions end well before this, so an older 'running' row is orphaned.
-STALE_RUN_AFTER = timedelta(minutes=15)
-
-
-def _is_stale_run(started_at, now):
-    """True only when started_at parses and is older than STALE_RUN_AFTER.
-
-    A missing or unreadable timestamp is never stale: leave that lock alone.
-    """
-    if not started_at:
-        return False
-    try:
-        started = datetime.fromisoformat(str(started_at).replace('Z', '+00:00'))
-    except ValueError:
-        return False
-    if started.tzinfo is None:
-        started = started.replace(tzinfo=timezone.utc)
-    return now - started > STALE_RUN_AFTER
 
 
 class handler(BaseHTTPRequestHandler):
@@ -53,6 +33,8 @@ class handler(BaseHTTPRequestHandler):
         action = parse_qs(urlparse(getattr(self, 'path', '') or '').query).get('action', [''])[0]
         if action == 'watchdog':
             return self._run_watchdog()
+        if action == 'league_backup':
+            return self._run_league_backup()
         if action in ('membership_daily', 'membership_afternoon'):
             return self._run_membership_daily(afternoon=action == 'membership_afternoon')
 
@@ -100,6 +82,43 @@ class handler(BaseHTTPRequestHandler):
         )
         print(f"Monthly report recovery for {period}: HTTP {response.status_code}")
 
+    def _submit(self, path, body, timeout=25):
+        import httpx
+
+        response = httpx.post(
+            f'https://www.networthtennis.com{path}',
+            headers={'Authorization': self.headers['Authorization']},
+            json=body,
+            timeout=timeout,
+        )
+        print(f"League backup {body}: HTTP {response.status_code}")
+        return response.status_code
+
+    def _run_missed_jobs(self, table, now, overdue_only=False):
+        from api.email_policy import is_live_delivery
+        from api.membership_rules import league_today
+        from api.missed_jobs import run_missed_jobs
+        if not is_live_delivery():
+            return []
+
+        def submit(path, body):
+            # The morning check still has to send its alert within 60 seconds.
+            return self._submit(path, body, timeout=12 if overdue_only else 25)
+
+        return run_missed_jobs(table, now, league_today(now), submit, overdue_only=overdue_only)
+
+    def _run_league_backup(self):
+        """Evening Vercel Cron: run any league job GitHub did not (vercel.json)."""
+        if not require_cron_secret(self):
+            return
+        from api.supabase_http import table
+        done = self._run_missed_jobs(table, datetime.now(timezone.utc))
+        ok = all(item['http'] and item['http'] < 400 for item in done)
+        self.send_response(200 if ok else 500)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps({'success': ok, 'backup': done}).encode())
+
     def _run_membership_daily(self, afternoon=False):
         """Daily Vercel Cron: season change and renewal emails (vercel.json)."""
         if not require_cron_secret(self):
@@ -132,7 +151,10 @@ class handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 print(f"Monthly report recovery check failed: {type(exc).__name__}")
                 recovery_period = None
+            backup = self._run_missed_jobs(table, now, overdue_only=True)
             problems, summary = run_watchdog(table, now=now)
+            if backup:
+                summary['backup'] = backup
             if recovery_period:
                 summary['monthly_report_recovery_period'] = recovery_period
         except Exception as e:
@@ -415,7 +437,7 @@ class handler(BaseHTTPRequestHandler):
         unlocked = []
         now = datetime.now(timezone.utc)
         for row in (result.data or []):
-            if not _is_stale_run(row.get('started_at'), now):
+            if not is_stale_run(row.get('started_at'), now):
                 continue
             upd = table('automation_runs').update({
                 'status': 'failed_terminal',

@@ -89,6 +89,8 @@ Decision, December 27, 2026 (Ashley, through the owner): the price is written "$
 
 Decision, December 27, 2026 (owner): stay on Resend's free plan (100 emails per UTC day) and split the emails around its reset at 4 PM PST. When the league nears the limit (about 80 members, because an invitation is one email each), change to a provider with a higher daily limit.
 
+Decision, December 28, 2026 (owner): emails and pairings must survive a late or dropped GitHub job. GitHub Actions stays the first try; a Vercel evening backup sends the same approved emails if GitHub did not. See RUNBOOK, "When GitHub Is Late".
+
 Decision, December 27, 2026 (owner): this repository goes private after the January 4, 2027 pairings are verified; not urgent. Steps: TODO M-10.
 
 Decision, December 25, 2026 (owner): each January the public standings reset, and the skill rating used for matching does not. The rating is rebuilt from every match ever played (`api/ratings.py`), so a reset cannot change it. Checked against production data: ratings and pairs were identical before and after a reset.

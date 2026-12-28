@@ -37,8 +37,8 @@ def test_scheduled_action_uses_triggering_cron_not_runner_clock():
     source, _ = _workflow('biweekly-emails.yml')
     assert 'github.event.schedule' in source
     assert 'SCHEDULE=' in source
-    assert '0 17 1 * *' in source
-    assert '0 20 1 * *' in source
+    assert '23 17 1 * *' in source
+    assert '23 20 1 * *' in source
     assert 'HOUR=' not in source
     assert 'date +%H' not in source
 
@@ -217,11 +217,11 @@ printf '%s' "{status_code}"
 
 
 @pytest.mark.parametrize('now, schedule, skipped_action', [
-    ('2026-11-25 09:00', '0 17 23-26 * *', 'opt_in_invitation'),
-    ('2026-11-30 13:31', '0 17 28-31 * *', 'opt_in_reminder'),
-    ('2026-12-01 09:00', '0 17 1 * *', 'generate_pairings'),
-    ('2026-12-01 12:00', '0 20 1 * *', 'health_check'),
-    ('2026-12-15 09:00', '0 17 15 * *', 'mid_month_reminder'),
+    ('2026-11-25 09:00', '23 17 23-26 * *', 'opt_in_invitation'),
+    ('2026-11-30 13:31', '23 17 28-31 * *', 'opt_in_reminder'),
+    ('2026-12-01 09:00', '23 17 1 * *', 'generate_pairings'),
+    ('2026-12-01 12:00', '23 20 1 * *', 'health_check'),
+    ('2026-12-15 09:00', '23 17 15 * *', 'mid_month_reminder'),
 ])
 def test_gate_skips_every_league_job_about_paused_december(tmp_path, now, schedule, skipped_action):
     result, outputs, summary, calls = _run_gate(tmp_path, now, schedule)
@@ -232,11 +232,11 @@ def test_gate_skips_every_league_job_about_paused_december(tmp_path, now, schedu
 
 
 @pytest.mark.parametrize('now, schedule', [
-    ('2026-11-28 09:00', '0 17 28-31 * *'),
-    ('2026-11-29 09:00', '0 17 28-31 * *'),
-    ('2027-01-25 09:00', '0 17 23-26 * *'),   # January has 31 days: only the 26th
-    ('2027-02-24 09:00', '0 17 23-26 * *'),   # February has 28 days: only the 23rd
-    ('2027-01-26 06:30', '0 17 23-26 * *'),   # the 25th's run, late: the 26th sends
+    ('2026-11-28 09:00', '23 17 28-31 * *'),
+    ('2026-11-29 09:00', '23 17 28-31 * *'),
+    ('2027-01-25 09:00', '23 17 23-26 * *'),   # January has 31 days: only the 26th
+    ('2027-02-24 09:00', '23 17 23-26 * *'),   # February has 28 days: only the 23rd
+    ('2027-01-26 06:30', '23 17 23-26 * *'),   # the 25th's run, late: the 26th sends
 ])
 def test_gate_skips_other_days_without_reading_status(tmp_path, now, schedule):
     result, outputs, _, calls = _run_gate(tmp_path, now, schedule)
@@ -246,23 +246,23 @@ def test_gate_skips_other_days_without_reading_status(tmp_path, now, schedule):
 
 
 @pytest.mark.parametrize('now, schedule, action, period', [
-    ('2026-10-26 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'November 2026'),
-    ('2027-01-26 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'February 2027'),
-    ('2027-02-23 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'March 2027'),
-    ('2027-04-25 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'May 2027'),
-    ('2027-12-26 09:00', '0 17 23-26 * *', 'opt_in_invitation', 'January 2028'),
-    ('2027-01-31 09:00', '0 17 28-31 * *', 'opt_in_reminder', 'February 2027'),
-    ('2027-02-01 09:00', '0 17 1 * *', 'generate_pairings', 'February 2027'),
-    ('2027-01-15 09:00', '0 17 15 * *', 'mid_month_reminder', 'January 2027'),
+    ('2026-10-26 09:00', '23 17 23-26 * *', 'opt_in_invitation', 'November 2026'),
+    ('2027-01-26 09:00', '23 17 23-26 * *', 'opt_in_invitation', 'February 2027'),
+    ('2027-02-23 09:00', '23 17 23-26 * *', 'opt_in_invitation', 'March 2027'),
+    ('2027-04-25 09:00', '23 17 23-26 * *', 'opt_in_invitation', 'May 2027'),
+    ('2027-12-26 09:00', '23 17 23-26 * *', 'opt_in_invitation', 'January 2028'),
+    ('2027-01-31 09:00', '23 17 28-31 * *', 'opt_in_reminder', 'February 2027'),
+    ('2027-02-01 09:00', '23 17 1 * *', 'generate_pairings', 'February 2027'),
+    ('2027-01-15 09:00', '23 17 15 * *', 'mid_month_reminder', 'January 2027'),
     # The one-time January 2027 dates, on time and delayed
-    ('2026-12-31 09:00', '0 17 31 12 *', 'opt_in_invitation', 'January 2027'),
-    ('2027-01-01 00:10', '0 17 31 12 *', 'opt_in_invitation', 'January 2027'),
-    ('2027-01-01 06:30', '0 17 31 12 *', 'opt_in_invitation', 'January 2027'),
-    ('2027-01-27 06:30', '0 17 23-26 * *', 'opt_in_invitation', 'February 2027'),
-    ('2027-01-03 09:00', '0 17 3 1 *', 'opt_in_reminder', 'January 2027'),
-    ('2027-01-04 09:00', '0 17 4 1 *', 'generate_pairings', 'January 2027'),
-    ('2027-01-05 00:30', '0 17 4 1 *', 'generate_pairings', 'January 2027'),
-    ('2027-01-04 12:00', '0 20 4 1 *', 'health_check', 'January 2027'),
+    ('2026-12-31 09:00', '23 17 31 12 *', 'opt_in_invitation', 'January 2027'),
+    ('2027-01-01 00:10', '23 17 31 12 *', 'opt_in_invitation', 'January 2027'),
+    ('2027-01-01 06:30', '23 17 31 12 *', 'opt_in_invitation', 'January 2027'),
+    ('2027-01-27 06:30', '23 17 23-26 * *', 'opt_in_invitation', 'February 2027'),
+    ('2027-01-03 09:00', '23 17 3 1 *', 'opt_in_reminder', 'January 2027'),
+    ('2027-01-04 09:00', '23 17 4 1 *', 'generate_pairings', 'January 2027'),
+    ('2027-01-05 00:30', '23 17 4 1 *', 'generate_pairings', 'January 2027'),
+    ('2027-01-04 12:00', '23 20 4 1 *', 'health_check', 'January 2027'),
 ])
 def test_gate_runs_each_job_for_the_right_month(tmp_path, now, schedule, action, period):
     result, outputs, summary, _ = _run_gate(tmp_path, now, schedule)
@@ -274,15 +274,15 @@ def test_gate_runs_each_job_for_the_right_month(tmp_path, now, schedule, action,
 
 @pytest.mark.parametrize('now, schedule', [
     # January 2027 is matched on the 4th, so the normal days stand down
-    ('2026-12-26 09:00', '0 17 23-26 * *'),
-    ('2026-12-31 09:00', '0 17 28-31 * *'),
-    ('2027-01-01 09:00', '0 17 1 * *'),
-    ('2027-01-01 12:00', '0 20 1 * *'),
+    ('2026-12-26 09:00', '23 17 23-26 * *'),
+    ('2026-12-31 09:00', '23 17 28-31 * *'),
+    ('2027-01-01 09:00', '23 17 1 * *'),
+    ('2027-01-01 12:00', '23 20 1 * *'),
     # and the one-time crons do nothing in later years
-    ('2027-12-31 09:00', '0 17 31 12 *'),
-    ('2028-01-03 09:00', '0 17 3 1 *'),
-    ('2028-01-04 09:00', '0 17 4 1 *'),
-    ('2028-01-04 12:00', '0 20 4 1 *'),
+    ('2027-12-31 09:00', '23 17 31 12 *'),
+    ('2028-01-03 09:00', '23 17 3 1 *'),
+    ('2028-01-04 09:00', '23 17 4 1 *'),
+    ('2028-01-04 12:00', '23 20 4 1 *'),
 ])
 def test_gate_never_runs_both_schedules(tmp_path, now, schedule):
     result, outputs, _, _ = _run_gate(tmp_path, now, schedule)
@@ -311,12 +311,12 @@ def test_special_cycles_match_the_site_and_have_their_own_crons():
     for dates in special_cycles_json().values():
         for iso in dates.values():
             _, month, day = iso.split('-')
-            assert f"cron: '0 17 {int(day)} {int(month)} *'" in workflow
+            assert f"cron: '23 17 {int(day)} {int(month)} *'" in workflow
 
 
 def test_gate_needs_the_pause_list_to_skip_november(tmp_path):
     result, outputs, _, _ = _run_gate(
-        tmp_path, '2026-11-25 09:00', '0 17 23-26 * *',
+        tmp_path, '2026-11-25 09:00', '23 17 23-26 * *',
         status_body={**STATUS, 'paused_periods': []},
     )
     assert result.returncode == 0, result.stderr
@@ -339,12 +339,12 @@ def test_run_job_posts_the_gate_period_as_period_label():
 
 
 @pytest.mark.parametrize('now, schedule, paused', [
-    ('2026-11-25 09:00', '0 17 23-26 * *', 'December 2026'),
-    ('2026-11-30 09:00', '0 17 28-31 * *', 'December 2026'),
-    ('2026-12-15 09:00', '0 17 15 * *', 'December 2026'),
-    ('2026-11-15 09:00', '0 17 15 * *', None),
-    ('2026-12-31 09:00', '0 17 31 12 *', None),
-    ('2027-01-03 09:00', '0 17 3 1 *', None),
+    ('2026-11-25 09:00', '23 17 23-26 * *', 'December 2026'),
+    ('2026-11-30 09:00', '23 17 28-31 * *', 'December 2026'),
+    ('2026-12-15 09:00', '23 17 15 * *', 'December 2026'),
+    ('2026-11-15 09:00', '23 17 15 * *', None),
+    ('2026-12-31 09:00', '23 17 31 12 *', None),
+    ('2027-01-03 09:00', '23 17 3 1 *', None),
 ])
 def test_site_check_refuses_exactly_what_the_gate_skips(tmp_path, now, schedule, paused):
     """Let the gate through with an empty pause list, then build the body the
@@ -368,14 +368,14 @@ def test_site_check_refuses_exactly_what_the_gate_skips(tmp_path, now, schedule,
 
 
 def test_gate_fails_closed_when_the_calendar_is_unreadable(tmp_path):
-    result, outputs, _, _ = _run_gate(tmp_path, '2026-11-25 09:00', '0 17 23-26 * *', status_code=503)
+    result, outputs, _, _ = _run_gate(tmp_path, '2026-11-25 09:00', '23 17 23-26 * *', status_code=503)
     assert result.returncode != 0
     assert 'action' not in outputs
 
 
 def test_gate_fails_closed_when_the_pause_list_is_missing(tmp_path):
     result, outputs, _, _ = _run_gate(
-        tmp_path, '2026-11-25 09:00', '0 17 23-26 * *',
+        tmp_path, '2026-11-25 09:00', '23 17 23-26 * *',
         status_body={'success': True, 'delivery_mode': 'live'},
     )
     assert result.returncode != 0
