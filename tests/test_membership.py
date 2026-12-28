@@ -345,23 +345,43 @@ def test_uncertain_batches_rebuild_the_exact_same_emails():
         em.renewal_message(amy, '7', '2027-01-09')]
 
 
-def run_daily(db, rpc, today, lock=('run', None)):
+def run_daily(db, rpc, today, lock=('run', None), afternoon=False):
     from api import membership_emails as em
     with patch('api.reliability.try_start_run', return_value=lock), \
             patch('api.reliability.update_run') as update, patch('api.email.append_event', create=True), \
             patch('api.supabase_http.table', db):
-        return em.run_daily(db, rpc, today), update
+        return em.run_daily(db, rpc, today, afternoon=afternoon), update
 
 
 def test_daily_job_starts_the_season_and_sends_nothing_when_delivery_is_off():
     rpc = saved(True)
     db = DB(players=[player('amy')], memberships=[term('amy', '2027-01-09')])
     with patch('resend.Batch.send', side_effect=AssertionError('provider called')):
-        (result, error), update = run_daily(db, rpc, date(2027, 1, 2))
+        (result, error), update = run_daily(db, rpc, date(2027, 1, 2), afternoon=True)
     assert error is None
     assert rpc.call_args[0] == ('start_season', {'p_season': 2027})
     assert result['due'] == 1 and result['sent'] == 0
     assert update.call_args[0][1] == 'succeeded'
+
+
+def test_only_last_day_notices_go_out_in_the_morning():
+    """Resend allows 100 emails per UTC day; the afternoon run is after its reset."""
+    from api import membership_emails as em
+    db = DB(players=[player('amy'), player('bea'), player('cat'), player('dee')],
+            memberships=[term('amy', '2027-01-31'), term('bea', '2027-02-07'),
+                         term('cat', '2027-03-03'), term('dee', '2027-01-30')])
+    sent = {}
+    for afternoon in (False, True):
+        with patch('api.email._deliver_scheduled_batches', return_value={
+                'success': True, 'outcome': 'accepted', 'sent': 0, 'reconciliation_required': False, 'errors': []}) as deliver:
+            (_, error), _ = run_daily(db, saved(), date(2027, 1, 31), afternoon=afternoon)
+        assert error is None
+        sent[deliver.call_args[0][1]] = {m['logical_id'].split('|')[0] for m in deliver.call_args[0][3]}
+    # Different labels, so the two runs never reuse a provider key. The
+    # afternoon also catches a last-day notice that the morning run missed.
+    assert sent == {'2027-01-31': {'0'}, '2027-01-31-pm': {'0', '7', '31', 'expired'}}
+    rows = [{'message_key': f'{em.RENEWAL_ACTION}:2027-01-31-pm:7|2027-02-07|bea', 'recipient_emails': ['b@example.net']}]
+    assert em.rebuild_messages(db, em.RENEWAL_ACTION, '2027-01-31-pm', rows)[1] is None
 
 
 def test_daily_job_fails_loudly():

@@ -144,7 +144,10 @@ Automated Emails (GitHub Actions)
     → 2nd of month: Monthly report for last month → Natalie + Ashley only
       with the member list attached as CSV (separate workflow: .github/workflows/monthly-report.yml)
 Daily (Vercel Cron, 17:00 UTC, /api/system?action=membership_daily)
-    → New season in January; renewal emails 30 days, 7 days and 0 days before the end, and once after it
+    → New season in January; renewal emails on a member's last day
+Daily (Vercel Cron, 00:30 UTC, /api/system?action=membership_afternoon)
+    → All other renewal emails (31 and 7 days before, once after). Resend's free plan
+      allows 100 emails per UTC day and does not queue the rest; keep them after the reset
 ```
 
 ---

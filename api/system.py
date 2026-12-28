@@ -53,8 +53,8 @@ class handler(BaseHTTPRequestHandler):
         action = parse_qs(urlparse(getattr(self, 'path', '') or '').query).get('action', [''])[0]
         if action == 'watchdog':
             return self._run_watchdog()
-        if action == 'membership_daily':
-            return self._run_membership_daily()
+        if action in ('membership_daily', 'membership_afternoon'):
+            return self._run_membership_daily(afternoon=action == 'membership_afternoon')
 
         db_status = "not_configured"
         supabase_available = False
@@ -100,14 +100,14 @@ class handler(BaseHTTPRequestHandler):
         )
         print(f"Monthly report recovery for {period}: HTTP {response.status_code}")
 
-    def _run_membership_daily(self):
+    def _run_membership_daily(self, afternoon=False):
         """Daily Vercel Cron: season change and renewal emails (vercel.json)."""
         if not require_cron_secret(self):
             return
         from api.membership_emails import run_daily
         from api.membership_rules import league_today
         from api.supabase_http import rpc, table
-        result, error = run_daily(table, rpc, league_today())
+        result, error = run_daily(table, rpc, league_today(), afternoon=afternoon)
         self.send_response(500 if error else 200)
         self.send_header('Content-Type', 'application/json')
         self.end_headers()
