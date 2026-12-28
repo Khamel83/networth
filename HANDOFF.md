@@ -10,7 +10,7 @@ Renewal emails are split since December 27 (PR #116): last-day notices at 9 AM P
 
 The organizers sent their announcement on December 28, 2026 (owner's report). Read from production that day, about 2:50 PM PT: 52 active memberships, 28 of them ending January 31, 2 renewals paid through the dashboard, 4 members in for January.
 
-Late invitation: the gate skipped the December 31 invitation if GitHub started it after midnight PT (the December 1 runs started about 21 hours late). An invitation now uses the day its cron was due. The final reminder still skips when late, because opt-in has closed by then; the watchdog reports it.
+Late invitation: the gate skipped the December 31 invitation if GitHub started it after midnight PT (the December 1 runs started about 21 hours late). An invitation now uses the day its cron was due. A final reminder that starts after opt-in closed is still not sent; the watchdog reports it.
 
 Next checks: December 31, automatic invitations and renewal emails. January 3, final reminder. January 4, pairings: match emails must equal pairings. The watchdog emails the owner if one of these does not run. To go back: RUNBOOK, "2027 Memberships: Release Order".
 
