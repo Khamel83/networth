@@ -236,6 +236,7 @@ def test_gate_skips_every_league_job_about_paused_december(tmp_path, now, schedu
     ('2026-11-29 09:00', '0 17 28-31 * *'),
     ('2027-01-25 09:00', '0 17 23-26 * *'),   # January has 31 days: only the 26th
     ('2027-02-24 09:00', '0 17 23-26 * *'),   # February has 28 days: only the 23rd
+    ('2027-01-26 06:30', '0 17 23-26 * *'),   # the 25th's run, late: the 26th sends
 ])
 def test_gate_skips_other_days_without_reading_status(tmp_path, now, schedule):
     result, outputs, _, calls = _run_gate(tmp_path, now, schedule)
@@ -255,6 +256,9 @@ def test_gate_skips_other_days_without_reading_status(tmp_path, now, schedule):
     ('2027-01-15 09:00', '0 17 15 * *', 'mid_month_reminder', 'January 2027'),
     # The one-time January 2027 dates, on time and delayed
     ('2026-12-31 09:00', '0 17 31 12 *', 'opt_in_invitation', 'January 2027'),
+    ('2027-01-01 00:10', '0 17 31 12 *', 'opt_in_invitation', 'January 2027'),
+    ('2027-01-01 06:30', '0 17 31 12 *', 'opt_in_invitation', 'January 2027'),
+    ('2027-01-27 06:30', '0 17 23-26 * *', 'opt_in_invitation', 'February 2027'),
     ('2027-01-03 09:00', '0 17 3 1 *', 'opt_in_reminder', 'January 2027'),
     ('2027-01-04 09:00', '0 17 4 1 *', 'generate_pairings', 'January 2027'),
     ('2027-01-05 00:30', '0 17 4 1 *', 'generate_pairings', 'January 2027'),

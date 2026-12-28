@@ -71,17 +71,23 @@ jobs:
             DAY="$(date +%-d)"
             LAST_DAY="$(date -d "$(date +%Y-%m-01) +1 month -1 day" +%-d)"
             SPECIAL=false
+            # A late invitation is still useful, so it uses the day its cron was
+            # due (9 AM PST), not today. GitHub has started runs 21 hours late.
+            DUE="$(date -d "$(date '+%Y-%m-%d %H:%M') 9 hours ago" +%Y-%m-%d)"
+            DUE_MONTH="${DUE%-*}-01"
+            INVITE_MONTH="$(date -d "$DUE_MONTH +1 month" '+%B %Y')"
+            INVITE_DUE="$(date -d "$DUE_MONTH +1 month -6 days" +%Y-%m-%d)"
             case "$SCHEDULE" in
               '0 17 23-26 * *')
-                PERIOD="$NEXT_MONTH"
-                if [ "$DAY" = "$((LAST_DAY - 5))" ]; then ACTION=opt_in_invitation; else ACTION=skip; fi ;;
+                PERIOD="$INVITE_MONTH"
+                if [ "$DUE" = "$INVITE_DUE" ]; then ACTION=opt_in_invitation; else ACTION=skip; fi ;;
               '0 17 28-31 * *')
                 PERIOD="$NEXT_MONTH"
                 if [ "$DAY" = "$LAST_DAY" ]; then ACTION=opt_in_reminder; else ACTION=skip; fi ;;
               '0 17 1 * *') ACTION=generate_pairings ;;
               '0 20 1 * *') ACTION=health_check ;;
               '0 17 15 * *') ACTION=mid_month_reminder ;;
-              '0 17 31 12 *') ACTION=opt_in_invitation; SPECIAL=true; PERIOD="$NEXT_MONTH" ;;
+              '0 17 31 12 *') ACTION=opt_in_invitation; SPECIAL=true; PERIOD="$INVITE_MONTH" ;;
               '0 17 3 1 *') ACTION=opt_in_reminder; SPECIAL=true ;;
               '0 17 4 1 *') ACTION=generate_pairings; SPECIAL=true ;;
               '0 20 4 1 *') ACTION=health_check; SPECIAL=true ;;
