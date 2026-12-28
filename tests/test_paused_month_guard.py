@@ -179,7 +179,9 @@ def test_reconcile_of_unpaused_month_still_runs(email_action, period):
     })
     nothing_pending = {'success': True, 'rows': [], 'summary': {}}
     with patch.dict(os.environ, {'CRON_SECRET': 'test-cron-secret'}):
-        with patch('api.email.find_reconciliation_required', return_value=nothing_pending) as find_rows:
+        with patch('api.email.find_reconciliation_required', return_value=nothing_pending) as find_rows, \
+                patch('api.reliability.run_statuses', return_value=([{'id': 1, 'status': 'succeeded'}], None)), \
+                patch('api.email._queue_missing_match_emails', return_value=(True, None)):
             instance.do_POST()
 
     find_rows.assert_called_once_with(action=email_action, period_label=period)

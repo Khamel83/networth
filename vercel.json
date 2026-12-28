@@ -73,6 +73,10 @@
     {
       "path": "/api/system?action=membership_afternoon",
       "schedule": "30 0 * * *"
+    },
+    {
+      "path": "/api/system?action=league_backup",
+      "schedule": "0 2 * * *"
     }
   ]
 }

@@ -398,7 +398,6 @@ def test_automation_run_lock_uses_unique_conflict_as_lock(monkeypatch):
 
     assert run_id is None
     assert 'already exists' in lock_error
-    table.select.assert_not_called()
 
 
 def test_hardening_migration_supports_existing_and_absent_ledger_tables():

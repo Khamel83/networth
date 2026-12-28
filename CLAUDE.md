@@ -39,6 +39,7 @@ Players self-register via join page → immediately active → can log in right 
 - `GET /api/email` returns the current `delivery_mode`; disabled and dry-run never contact Resend.
 - `GET /api/system` is a health check. The provider connectivity probe is protected by `CRON_SECRET` and is read-only.
 - Never use a workflow replay or a test email as deployment verification.
+- **Evening backup (December 2026):** Vercel Cron calls `GET /api/system?action=league_backup` daily at 02:00 UTC. `api/missed_jobs.py` runs any due league job that has no record in the database, because GitHub delays and drops scheduled jobs, and finishes unsent emails. It calls the same endpoints under the same locks and keys as GitHub. See RUNBOOK, "When GitHub Is Late".
 - **Independent watchdog (owner-approved alert path):** Vercel Cron calls `GET /api/system?action=watchdog` daily at 16:00 UTC (`vercel.json` `crons`; Vercel sends `Authorization: Bearer $CRON_SECRET`). `api/watchdog.py` checks the database's own evidence (`automation_runs`, `email_delivery_log`, `match_assignments`) that every scheduled job ran and every email was accepted, and emails `ADMIN_EMAIL` via Resend if not; an all-clear goes out on the 3rd. It deliberately does not depend on GitHub Actions. GitHub workflows themselves still never send alerts.
 - Unauthenticated signup/reset mail has a second opt-in, `PUBLIC_TRANSACTIONAL_EMAILS=enabled`, in addition to `EMAIL_DELIVERY_MODE=live`.
 - Exception (owner-approved): the new-signup notice to the two organizers (`ORGANIZER_EMAILS`) needs only `EMAIL_DELIVERY_MODE=live`, because its recipients are fixed server-side and never the signup's own address.
@@ -136,13 +137,15 @@ Authentication Flow
     → Frontend stores local session token + player object in localStorage
     → Subsequent requests pass `Authorization: Bearer {session token}`
 
-Automated Emails (GitHub Actions)
+Automated Emails (GitHub Actions at minute 23; the evening backup below runs what GitHub misses)
     → Five days before month end: opt-in invitation (active members; personal link, no login)
     → Last day of month: final reminder to active members with no answer
     → 1st of month: Generate pairings + send match emails (Players only)
     → 15th of month: Mid-month reminder for pending matches
     → 2nd of month: Monthly report for last month → Natalie + Ashley only
       with the member list attached as CSV (separate workflow: .github/workflows/monthly-report.yml)
+Daily (Vercel Cron, 02:00 UTC, /api/system?action=league_backup)
+    → Runs a league job GitHub did not run that day; finishes unsent league emails
 Daily (Vercel Cron, 17:00 UTC, /api/system?action=membership_daily)
     → New season in January; renewal emails on a member's last day
 Daily (Vercel Cron, 00:30 UTC, /api/system?action=membership_afternoon)
@@ -315,7 +318,7 @@ checkbox.addEventListener('change', async () => {
 
 **Never commit private data:** this repo is public. Secrets stay in Vercel, GitHub secrets or the vault, not in the repo, even encrypted: an encrypted file's name is still public. Member data stays in Supabase. GitHub push protection and the Public Repo Check in CI enforce this.
 
-**Public repo (keep it public):** GitHub disables scheduled workflows on public repos after 60 days without activity; the Vercel watchdog emails the owner the next morning, and the fix is Actions > Enable workflow. Do not make the repo private: on this account private-repo jobs use paid GitHub-hosted minutes and failed instantly without starting (September 2026). Never commit secrets or member data; the repo is public.
+**Public repo (keep it public until TODO M-10 is done; owner decided December 27, 2026 to make it private after the January 4 pairings are verified):** GitHub disables scheduled workflows on public repos after 60 days without activity; the evening backup still runs the league jobs, the Vercel watchdog emails the owner, and the fix is Actions > Enable workflow. Do not make the repo private without the M-10 steps: on this account private-repo jobs use paid GitHub-hosted minutes and failed instantly without starting (September 2026). Never commit secrets or member data; the repo is public.
 
 ### Critical Reliability Notes (March 2026)
 - Protected automation actions require `CRON_SECRET` and fail closed if it is missing.
@@ -364,6 +367,7 @@ Utility modules in `api/` (no handler, don't count toward limit):
 - `api/reliability.py` - Automation preflight helpers
 - `api/sentry_init.py` - Sentry initialization
 - `api/watchdog.py` - Daily independent job/email checks (called by `api/system.py`)
+- `api/missed_jobs.py` - Evening backup for the scheduled league jobs (called by `api/system.py`)
 - `api/membership_rules.py`, `api/membership_store.py`, `api/membership_emails.py`, `api/league_calendar.py` - Membership rules, data, emails + daily job, month dates
 - `api/__init__.py` - Package init
 
@@ -515,6 +519,12 @@ WHERE is_active = true
 **Cause:** `grep -q "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "$wf"` — GitHub Actions substitutes the actual secret value at runtime, so grep looks for the real secret string, not the template expression. They never match.
 **Fix:** `grep -q "Authorization: Bearer" "$wf"` — just check the header exists, not its value
 **Rule:** Never grep for `${{ secrets.X }}` in CI — the runtime value is substituted, not the template literal.
+
+### 25. A 409 Followed by an Empty Reconcile Looked Like Success
+**Symptom:** The pairing workflow is green, but the month has no pairings and no emails (found by audit, December 28, 2026; never happened live)
+**Cause:** `reconcile_email_delivery` answered `already_complete` when no unfinished email existed, also when nothing had ever been sent. A stuck lock, a run at the wrong time, or a `dry_run` that took the lock all led there.
+**Fix:** Reconcile answers `already_complete` only with a record of a finished run or saved pairings, `run_in_progress` while a run works, and `nothing_sent` (red) otherwise. Locks expire after 15 minutes and a `dry_run` takes none. `tests/test_missed_jobs.py` runs every failure case through the real endpoints.
+**Rule:** "Nothing left to do" is not proof that something was done. Success needs a record.
 
 ### 12. "#null" Displayed Instead of Rank
 **Symptom:** Profile page shows "#null" instead of a rank number
@@ -682,6 +692,11 @@ if (response.status === 401) {
 - **Fixed preflight auth test** — pairings preflight was hitting /api/pairings with {} (actually ran pairings); now uses /api/email test_auth_check like all other jobs
 - **April pairings generated** — 13 pairings, 13 emails sent, 0 repeats confirmed
 - **CRON_SECRET synced** — Vercel + GitHub + vault all matching
+
+### December 2026
+- **2027 memberships** (PR #107, #113, #116) — $50/year, monthly opt-in, renewal emails. See HANDOFF.md
+- **Late invitation still goes out** (PR #118) — the gate uses the day the cron was due
+- **Evening backup and no silent success** — see "Evening backup" above and pitfall 25
 
 ### September 2026
 - **New logo** — crystal tennis-ball artwork replaces the text wordmark in headers, hero, login/join/reset, footers, and favicon

@@ -12,11 +12,11 @@ East Side LA women's tennis ladder with monthly pairings, automated reminders, a
 This system is designed to run without monthly manual intervention.
 
 Automated schedule (`.github/workflows/biweekly-emails.yml`):
-- Five days before month end @ 9am PT: opt-in invitation to active members
-- Last day @ 9am PT: final reminder to members with no answer
-- 1st @ 9am PT: pair active members who opted in + send match emails (January 2027 only: Dec 31, Jan 3, Jan 4)
-- 1st @ 12pm PT: read-only pairing health check
-- 15th @ 9am PT: mid-month pending-match reminder (skips pairs whose score is already recorded)
+- Five days before month end @ 9:23am PST: opt-in invitation to active members
+- Last day @ 9:23am PST: final reminder to members with no answer
+- 1st @ 9:23am PST: pair active members who opted in + send match emails (January 2027 only: Dec 31, Jan 3, Jan 4)
+- 1st @ 12:23pm PST: read-only pairing health check
+- 15th @ 9:23am PST: mid-month pending-match reminder (skips pairs whose score is already recorded)
 
 Monthly report (`.github/workflows/monthly-report.yml`, separate from pairings):
 - 2nd @ 17:17 UTC, which is 9:17am PST or 10:17am PDT (cron `17 17 2 * *`; GitHub schedules are UTC only): last month's report, with the member list as CSV, emailed to Natalie + Ashley only
@@ -32,7 +32,9 @@ Daily safety net (`.github/workflows/daily-health-check.yml`):
 
 Daily membership job (Vercel Cron): in the morning `GET /api/system?action=membership_daily` sends the last-day renewal emails and starts the new season in January; in the afternoon `action=membership_afternoon` sends the others (31 days, 7 days, and once after the end).
 
-Independent watchdog (Vercel Cron, not GitHub): daily at 9am PT, `GET /api/system?action=watchdog` checks that every scheduled job ran and every email was accepted, and emails the owner (`ADMIN_EMAIL`) through Resend if anything is wrong. Monthly all-clear on the 3rd.
+Evening backup (Vercel Cron, not GitHub): between 6 and 7pm PST, `GET /api/system?action=league_backup` runs any league job GitHub was late for or dropped, and finishes unsent emails. See RUNBOOK, "When GitHub Is Late".
+
+Independent watchdog (Vercel Cron, not GitHub): daily at 8am PST / 9am PDT, `GET /api/system?action=watchdog` checks that every scheduled job ran and every email was accepted, and emails the owner (`ADMIN_EMAIL`) through Resend if anything is wrong. Monthly all-clear on the 3rd.
 
 Supabase keep-alive (`.github/workflows/keep-alive.yml`): pings every 5 days so the free-tier project never pauses.
 

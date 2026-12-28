@@ -15,13 +15,11 @@ Organizers decided in November 2026 that the league has no December matches and 
 | Dec 1 | December pairings and pairing check | Skipped; **Generate Pairings** on the admin page is refused |
 | Dec 2 | November report to organizers | Sends |
 | Dec 15 | December mid-month reminder | Skipped |
-| Dec 30 | Organizers' 2027 announcement | Sent by the organizers, not by the site |
+| Dec 28 | Organizers' 2027 announcement | Sent by the organizers, not by the site |
 | Dec 31 | Opt-in invitation for January | Sends (2027 code) |
 | Jan 3 | Final opt-in reminder for January | Sends (2027 code) |
 | Jan 4 | January pairings and match emails | Run (2027 code); every reliability check applies |
 | Jan 2 | December report to organizers | Skipped |
-
-Until the 2027 code is released, the live site holds January 2027 (owner, December 24, 2026): no emails about January and no January pairings. The release removes that hold.
 
 The code sends no announcement. Organizers tell members about the pause themselves.
 
@@ -66,11 +64,35 @@ These processes run without any human intervention:
 | 1st of month, 1pm PDT / noon PST | Read-only post-generation pairing check | GitHub Actions |
 | 15th of month, 9am PT | Mid-month reminder emails sent | GitHub Actions |
 | 2nd of month, 17:17 UTC (9:17 AM PST / 10:17 AM PDT) | Last month's report emailed to Natalie + Ashley | GitHub Actions (`monthly-report.yml`) |
+| Daily, between 6 and 7 PM PST / 7 and 8 PM PDT | **Evening backup**: runs any league job above that GitHub did not run, and finishes unsent emails (see "When GitHub Is Late") | Vercel Cron |
 | Daily | Read-only health check; fails if current-month pairings are missing after the 1st | GitHub Actions |
-| Daily, 8 AM PST / 9 AM PDT | Watchdog checks job and email records. On days 3–9 it can recover a missed organizer report before it alerts the owner. | Vercel Cron |
+| Daily, 8 AM PST / 9 AM PDT | Watchdog checks job and email records. On days 3–9 it can recover a missed organizer report before it alerts the owner. It also retries an overdue league job first. | Vercel Cron |
 | Every 5 days | Supabase keep-alive ping (free tier pauses after 7 idle days), and scheduled workflows re-enabled to prevent GitHub's 60-day shutoff | GitHub Actions |
 | On player signup / re-join | Notice emailed to Natalie + Ashley; welcome email to the player only if `PUBLIC_TRANSACTIONAL_EMAILS=enabled` | Automatic |
 | On match score submitted | Games added to both players, pairing marked complete | Automatic (database triggers) |
+
+### When GitHub Is Late
+
+GitHub does not promise a start time. It delays jobs, most of all at the start of an hour, and can drop them ([GitHub documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)). Here, 3 to 7 hours late is usual and 21 hours has happened. So GitHub is the first try, not the only one:
+
+1. **GitHub Actions** starts the job at 9:23 AM PST (minute 23, away from the start of the hour).
+2. **The evening backup** (`api/missed_jobs.py`, Vercel Cron) runs the same job the same day if the database has no record of it. It also finishes emails that failed or have no answer from Resend.
+3. **The morning watchdog** retries an overdue job, then emails the owner about anything still wrong.
+
+| What can go wrong | What happens |
+|---|---|
+| GitHub is late or never starts | The backup runs the job that evening. If GitHub starts later, the database lock refuses the second run and nothing is sent twice. |
+| A run stops halfway | Its lock expires after 15 minutes and the next run takes over. |
+| Pairings saved, match emails not sent | The backup emails those saved pairings. It does not make new ones. |
+| Resend refuses or does not answer | The backup retries with the same key, so Resend cannot send a second copy. Resend keeps a key for 24 hours; after 23 hours the watchdog reports it and nothing is resent. |
+| Too few members opted in | No pairings. The run is red and the watchdog reports it. |
+| The last call is missed for the whole day | It is not sent, because opt-in is closed. The watchdog reports it. |
+
+The backup tries an invitation until the day before the last call, a last call only on its own day, pairings for 7 days and the mid-month reminder for 4 days. It skips paused months and does nothing unless delivery is `live`. Pairings are never made without the database lock, and a `dry_run` does not take the lock.
+
+A workflow run is green only if every email is confirmed or the month is paused.
+
+Request budget: one backup call a day (30 a month) against Vercel Hobby's limit of one run a day for each cron. A normal day makes no Resend request. A missed job makes at most two requests to this site and sends only the emails GitHub did not send, within Resend's 100 a day and 3,000 a month.
 
 ---
 
@@ -122,7 +144,7 @@ Members opt in or withdraw themselves until the day before pairings. If someone 
 
 ## Manual Triggers (Use Only If Needed)
 
-If automation ever fails, trigger workflows manually from GitHub Actions.
+The evening backup and the watchdog retry missed jobs, so wait for them first. If a job still fails, trigger the workflow manually from GitHub Actions.
 
 ### Via GitHub Actions (Recommended)
 
@@ -155,8 +177,8 @@ curl https://www.networthtennis.com/api/pairings
 ## If You Get a Watchdog Email
 
 The email says what's wrong in plain words. It repeats daily until fixed.
-- "... never ran": open GitHub > Actions, find the workflow, check it is enabled, and run it manually (see Manual Triggers above).
-- "did not finish cleanly" / emails "unknown" or "failed": run the same workflow again; if it fails, the run log in Actions says why.
+- "... never ran": GitHub, the evening backup and this morning's retry all failed. Open GitHub > Actions, find the workflow, check it is enabled, and run it manually (see Manual Triggers above).
+- "did not finish cleanly" / emails "unknown" or "failed": the evening backup retries within 23 hours. If the email repeats, check the recipients in Resend before you run the workflow again, because an email with no answer may have arrived.
 - "no pairings this month": run **Tennis League Emails > generate_pairings** manually.
 - No all-clear on the 3rd: the watchdog itself isn't running; check Vercel > Project > Settings > Cron Jobs and that `ADMIN_EMAIL` and `CRON_SECRET` are set.
 
@@ -171,9 +193,9 @@ Small league, light touch. Nothing here is monthly.
 - Export `players` and `matches` to CSV from Supabase (Table Editor > Export) and store it somewhere private
 - Rotate `CRON_SECRET` if anyone who had it has left (update Vercel and GitHub together)
 
-**If the repo sits untouched for ~2 months:** GitHub turns off scheduled workflows on public repositories after 60 days without activity. The watchdog emails you the next morning when a job doesn't run; fix it with Actions tab > pick the workflow > **Enable workflow**, then run it manually.
+**If the repo sits untouched for ~2 months:** GitHub turns off scheduled workflows on public repositories after 60 days without activity. The evening backup still runs the league jobs and the watchdog emails you; fix it with Actions tab > pick the workflow > **Enable workflow**, then run it manually.
 
-**Keep the repository public.** Making it private (tried September 2026) moves the workflows onto GitHub's paid minutes; on this account every job then failed instantly without starting. The code holds no secrets (those live in Vercel and GitHub settings).
+**Keep the repository public until TODO M-10 is done** (owner, December 27, 2026: private after the January 4 pairings are verified). Making it private without those steps (tried September 2026) moves the workflows onto GitHub's paid minutes; on this account every job then failed instantly without starting. The code holds no secrets (those live in Vercel and GitHub settings).
 
 **When membership renews:** nothing to do. Each member renews on their own date.
 

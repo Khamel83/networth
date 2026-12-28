@@ -26,6 +26,7 @@ from api.email_policy import (
 )
 from api.email_delivery import (
     build_delivery_rows,
+    claim_pending_messages,
     deliver_batch,
     delivery_idempotency_key,
     delivery_message_key,
@@ -389,6 +390,48 @@ def _deliver_scheduled_batches(
         'delivery_summary': summary,
         'batch_results': results,
     }
+
+
+def _queue_missing_match_emails(period_label):
+    """(the month has pairings, error). Queue an email for each saved pairing
+    that never got a delivery record: the run stopped between saving the
+    pairings and sending. The reconcile that follows sends them.
+    """
+    from api.membership_rules import league_today
+    from api.supabase_http import table
+
+    pairs = table('match_assignments').select('id,player1_id,player2_id,status').eq(
+        'period_label', period_label).execute()
+    if pairs.error:
+        return False, f'Failed to load pairings: {pairs.error}'
+    if not pairs.data or period_label != league_today().strftime('%B %Y'):
+        return bool(pairs.data), None
+    ledger = table('email_delivery_log').select('message_key').eq('action', 'generate_pairings').eq(
+        'period_label', period_label).execute()
+    if ledger.error:
+        return False, f'Failed to load match-email records: {ledger.error}'
+    known = {row['message_key'] for row in ledger.data or []}
+    missing = sorted((p for p in pairs.data if p['status'] == 'pending'
+                      and f"generate_pairings:{period_label}:{p['id']}" not in known), key=lambda p: str(p['id']))
+    if not missing:
+        return True, None
+    players = table('players').select('id,email').in_(
+        'id', sorted({pid for p in missing for pid in (p['player1_id'], p['player2_id'])})).execute()
+    if players.error:
+        return False, f'Failed to load players: {players.error}'
+    emails = {p['id']: p.get('email') for p in players.data or []}
+    messages = [{'logical_id': p['id'], 'recipient_emails': [emails.get(p['player1_id']), emails.get(p['player2_id'])]}
+                for p in missing]
+    if any(not all(m['recipient_emails']) for m in messages):
+        return False, 'A paired member has no email address'
+    for start in range(0, len(messages), RESEND_BATCH_SIZE):
+        batch = messages[start:start + RESEND_BATCH_SIZE]
+        claim = claim_pending_messages(build_delivery_rows(
+            'generate_pairings', period_label, batch, 'match_assignment',
+            delivery_idempotency_key('generate_pairings', period_label, f"resume:{batch[0]['logical_id']}")))
+        if not claim['success']:
+            return False, f"Could not queue the missing match emails: {claim['error']}"
+    return True, None
 
 
 def _rebuild_reconciliation_messages(action, period_label, rows):
@@ -1105,7 +1148,9 @@ class handler(BaseHTTPRequestHandler):
                 ]
 
                 if not matches_result.data:
-                    self._send_success({"message": "No pending matches to remind", "sent": 0})
+                    self._send_success({
+                        "message": "No pending matches to remind", "outcome": "already_complete", "sent": 0,
+                    })
                     return
 
                 # Get player IDs to look up player details
@@ -1196,6 +1241,36 @@ class handler(BaseHTTPRequestHandler):
                     self._send_error(400, "email_action required")
                     return
 
+                # Never touch a job that is still working, and call nothing
+                # complete without a record that it happened.
+                from api.reliability import is_stale_run, mark_repaired, run_statuses
+                runs, runs_error = run_statuses(target_action, period)
+                if runs_error:
+                    self._send_error(500, f"Failed to read job history: {runs_error}")
+                    return
+                now = datetime.now(timezone.utc)
+                if any(r['status'] == 'running' and not is_stale_run(r.get('started_at'), now) for r in runs):
+                    self._send_success({
+                        'outcome': 'run_in_progress', 'reconciliation_required': True,
+                        'email_action': target_action, 'period_label': period,
+                    })
+                    return
+                happened = any(r['status'] in ('succeeded', 'repaired') for r in runs)
+                if target_action == 'generate_pairings':
+                    happened, queue_error = _queue_missing_match_emails(period)
+                    if queue_error:
+                        self._send_error(500, queue_error)
+                        return
+                elif not happened:
+                    # Every email accepted, but the run ended before it said so
+                    from api.supabase_http import table
+                    accepted = table('email_delivery_log').select('id').eq('action', target_action).eq(
+                        'period_label', period).eq('delivery_status', 'accepted').limit(1).execute()
+                    if accepted.error:
+                        self._send_error(500, f"Failed to read delivery records: {accepted.error}")
+                        return
+                    happened = bool(accepted.data)
+
                 pending = find_reconciliation_required(
                     action=target_action,
                     period_label=period,
@@ -1204,9 +1279,11 @@ class handler(BaseHTTPRequestHandler):
                     self._send_error(500, pending['error'])
                     return
                 if not pending['rows']:
+                    if happened:
+                        mark_repaired(target_action, period)
                     self._send_success({
-                        'outcome': 'already_complete',
-                        'reconciliation_required': False,
+                        'outcome': 'already_complete' if happened else 'nothing_sent',
+                        'reconciliation_required': not happened,
                         'delivery_summary': pending['summary'],
                         'email_action': target_action,
                         'period_label': period,
@@ -1250,6 +1327,7 @@ class handler(BaseHTTPRequestHandler):
                     outcome = 'delivery_disabled'
                 else:
                     outcome = 'accepted'
+                    mark_repaired(target_action, period)
                 self._send_success({
                     'outcome': outcome,
                     'reconciliation_required': outcome != 'accepted',

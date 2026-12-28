@@ -9,19 +9,21 @@ name: Tennis League Emails
 
 on:
   schedule:
+    # Minute 23: GitHub delays or drops jobs most at the start of an hour. If it
+    # still misses one, the evening backup in api/missed_jobs.py runs it.
     # Normal month: opt-in invitation five days before month end (23rd-26th),
     # final reminder on the last day, pairings on the 1st.
-    - cron: '0 17 23-26 * *'
-    - cron: '0 17 28-31 * *'
-    - cron: '0 17 1 * *'
-    - cron: '0 20 1 * *'
-    - cron: '0 17 15 * *'
+    - cron: '23 17 23-26 * *'
+    - cron: '23 17 28-31 * *'
+    - cron: '23 17 1 * *'
+    - cron: '23 20 1 * *'
+    - cron: '23 17 15 * *'
     # One-time dates from SPECIAL_CYCLES in api/league_calendar.py (January
     # 2027). In any other year the gate skips these.
-    - cron: '0 17 31 12 *'
-    - cron: '0 17 3 1 *'
-    - cron: '0 17 4 1 *'
-    - cron: '0 20 4 1 *'
+    - cron: '23 17 31 12 *'
+    - cron: '23 17 3 1 *'
+    - cron: '23 17 4 1 *'
+    - cron: '23 20 4 1 *'
   workflow_dispatch:
     inputs:
       action:
@@ -78,19 +80,19 @@ jobs:
             INVITE_MONTH="$(date -d "$DUE_MONTH +1 month" '+%B %Y')"
             INVITE_DUE="$(date -d "$DUE_MONTH +1 month -6 days" +%Y-%m-%d)"
             case "$SCHEDULE" in
-              '0 17 23-26 * *')
+              '23 17 23-26 * *')
                 PERIOD="$INVITE_MONTH"
                 if [ "$DUE" = "$INVITE_DUE" ]; then ACTION=opt_in_invitation; else ACTION=skip; fi ;;
-              '0 17 28-31 * *')
+              '23 17 28-31 * *')
                 PERIOD="$NEXT_MONTH"
                 if [ "$DAY" = "$LAST_DAY" ]; then ACTION=opt_in_reminder; else ACTION=skip; fi ;;
-              '0 17 1 * *') ACTION=generate_pairings ;;
-              '0 20 1 * *') ACTION=health_check ;;
-              '0 17 15 * *') ACTION=mid_month_reminder ;;
-              '0 17 31 12 *') ACTION=opt_in_invitation; SPECIAL=true; PERIOD="$INVITE_MONTH" ;;
-              '0 17 3 1 *') ACTION=opt_in_reminder; SPECIAL=true ;;
-              '0 17 4 1 *') ACTION=generate_pairings; SPECIAL=true ;;
-              '0 20 4 1 *') ACTION=health_check; SPECIAL=true ;;
+              '23 17 1 * *') ACTION=generate_pairings ;;
+              '23 20 1 * *') ACTION=health_check ;;
+              '23 17 15 * *') ACTION=mid_month_reminder ;;
+              '23 17 31 12 *') ACTION=opt_in_invitation; SPECIAL=true; PERIOD="$INVITE_MONTH" ;;
+              '23 17 3 1 *') ACTION=opt_in_reminder; SPECIAL=true ;;
+              '23 17 4 1 *') ACTION=generate_pairings; SPECIAL=true ;;
+              '23 20 4 1 *') ACTION=health_check; SPECIAL=true ;;
               *) ACTION=skip ;;
             esac
           fi
@@ -260,11 +262,18 @@ jobs:
             else
               TARGET_ACTION="$EMAIL_ACTION"
             fi
-            RECON=$(curl -sS -X POST "$SITE_URL/api/email" \
-              -H "Content-Type: application/json" \
-              -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
-              -d "$(jq -nc --arg period "$PERIOD" --arg target "$TARGET_ACTION" \
-                '{action:"reconcile_email_delivery",email_action:$target,period_label:$period}')")
+            reconcile() {
+              curl -sS -X POST "$SITE_URL/api/email" \
+                -H "Content-Type: application/json" \
+                -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+                -d "$(jq -nc --arg period "$PERIOD" --arg target "$TARGET_ACTION" \
+                  '{action:"reconcile_email_delivery",email_action:$target,period_label:$period}')"
+            }
+            RECON=$(reconcile)
+            if [ "$(echo "$RECON" | jq -r '.outcome // empty')" = "run_in_progress" ]; then
+              sleep 90   # the backup is running this job right now; a run ends within 60 s
+              RECON=$(reconcile)
+            fi
             echo "Protected reconciliation response: $RECON"
             echo "- Protected reconciliation: \`$(echo "$RECON" | jq -c '.')\`" >> "$GITHUB_STEP_SUMMARY"
             OUTCOME=$(echo "$RECON" | jq -r '.outcome // "pre_send_failure"')
@@ -297,8 +306,8 @@ jobs:
               echo "::notice::The site reports $PERIOD's $ACTION is paused; nothing was sent."
               exit 0 ;;
             accepted_needs_reconciliation|unknown_needs_reconciliation|manual_review_required|delivery_disabled)
-              echo "::warning::Outcome requires reconciliation or manual review: $OUTCOME"
-              exit 0 ;;
+              echo "::error::Not every email is confirmed: $OUTCOME. The evening backup finishes today's emails."
+              exit 1 ;;
             *)
               echo "::error::Automation failed before a confirmed provider outcome: $OUTCOME"
               exit 1 ;;
