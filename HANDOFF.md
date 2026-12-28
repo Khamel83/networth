@@ -8,7 +8,11 @@ December 27, 2026: $50/year wording and month-end memberships are live (PR #113,
 
 Renewal emails are split since December 27 (PR #116): last-day notices at 9 AM PST, all others between 4 and 5 PM PST, after Resend's 100-a-day limit resets. On December 31 expect the invitations in the morning and 30 renewals after 4 PM.
 
-Next checks: December 30, the organizers send their announcement (the site does not send it). December 31, automatic invitations and renewal emails. January 3, final reminder. January 4, pairings: match emails must equal pairings. The watchdog emails the owner if one of these does not run. To go back: RUNBOOK, "2027 Memberships: Release Order".
+The organizers sent their announcement on December 28, 2026 (owner's report). Read from production that day, about 2:50 PM PT: 52 active memberships, 28 of them ending January 31, 2 renewals paid through the dashboard, 4 members in for January.
+
+Late invitation: the gate skipped the December 31 invitation if GitHub started it after midnight PT (the December 1 runs started about 21 hours late). An invitation now uses the day its cron was due. A final reminder that starts after opt-in closed is still not sent; the watchdog reports it.
+
+Next checks: December 31, automatic invitations and renewal emails. January 3, final reminder. January 4, pairings: match emails must equal pairings. The watchdog emails the owner if one of these does not run. To go back: RUNBOOK, "2027 Memberships: Release Order".
 
 ## Organizer report recovery — December 3, 2026
 
