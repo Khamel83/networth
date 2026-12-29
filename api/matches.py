@@ -183,7 +183,11 @@ class handler(BaseHTTPRequestHandler):
                 # Get pending matches for the authenticated player
                 return self._get_outstanding_matches()
 
-            # Default: return match history (completed matches)
+            # Match history. Members only (owner, December 28, 2026).
+            from api.auth import signed_in_email
+            if not signed_in_email(self):
+                self._send_json(401, {"success": False, "error": "Please log in"})
+                return
             # Fetch matches and players separately, then join in Python
             matches_response = table('matches').select('*').order('created_at', desc=True).execute()
             players_response = table('players').select('id, name').execute()
@@ -227,18 +231,11 @@ class handler(BaseHTTPRequestHandler):
         """Get pending match assignments for the authenticated player"""
         try:
             from api.supabase_http import table
-            from urllib.parse import parse_qs, urlparse
+            from api.auth import signed_in_email
 
-            # Parse query params
-            parsed = urlparse(self.path)
-            params = parse_qs(parsed.query)
-
-            from api.auth import verify_session
-            token = self.headers.get('Authorization', '').replace('Bearer ', '').strip()
-            player_email = verify_session(token)
-            if not player_email:
-                # Fall back to query param for legacy support
-                player_email = params.get('player_email', [''])[0].lower() or None
+            # The session is the only proof of who is asking: the answer has the
+            # opponent's email and phone.
+            player_email = signed_in_email(self)
             if not player_email:
                 self.send_response(401)
                 self.send_header('Content-Type', 'application/json')

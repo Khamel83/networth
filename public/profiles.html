@@ -461,6 +461,10 @@
                 const response = await fetch('/api/players', {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
+                if (response.status === 401) {
+                    showState(loginRequired);
+                    return;
+                }
                 const data = await response.json();
                 renderPlayers(data.success ? data.players : []);
 

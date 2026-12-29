@@ -53,7 +53,7 @@ Supabase keep-alive (`.github/workflows/keep-alive.yml`): pings every 5 days so 
 - `accepted` means Resend accepted the request, not that every inbox has delivered it. `unknown` and `failed` batches are repairable only through reconciliation with the original idempotency key.
 - A provider timeout or post-provider audit failure produces a reconciliation state instead of a false send failure.
 - `email_log` is legacy-only during the reviewed migration; `email_delivery_log` is canonical.
-- Public `/api/players` is leaderboard-only. `/api/pairings` requires a cron secret or verified admin session.
+- Member data (`/api/players`, `/api/matches`, `/api/profile`) requires sign-in. The daily health check fails if a signed-out visitor can read it. `/api/pairings` requires a cron secret or verified admin session.
 - Workflows never replay a send to verify deployment; deployment checks use safe GET/OPTIONS requests only.
 - Pairing generation may run while email delivery is disabled; it creates assignments, queues their delivery rows as pending, and records `emails_sent=0` without contacting Resend. Those pairing messages can be reconciled only after explicit delivery enablement. Email-only actions remain skipped.
 - Pairings generation has preflight checks, lock semantics, and strict postchecks.
@@ -118,7 +118,7 @@ GitHub Actions secrets:
 
 - `GET /api/system` -> service/database health
 - `GET /api/email` -> email system status
-- `GET /api/players` -> public leaderboard fields only
+- `GET /api/players` -> standings, for signed-in members
 - `GET /api/pairings` -> pairing details; cron/admin authorization required
 - `POST /api/email` with `action: reconcile_email_delivery` -> protected delivery repair using the original batch key
 - `POST /api/system` with `{"action":"reconcile_month","dry_run":true}` (auth required)

@@ -46,7 +46,16 @@ jobs:
           check_get system "$SITE_URL/api/system"
           # GET /api/email is status-only and never sends.
           check_get email "$SITE_URL/api/email"
-          check_get players "$SITE_URL/api/players"
+
+          # Member data must stay closed to signed-out visitors.
+          for path in "api/players" "api/matches" "api/matches?action=outstanding&player_email=x@example.com" "api/profile" "api/admin?action=players"; do
+            status=$(curl -sS -o /dev/null -w "%{http_code}" "$SITE_URL/$path" || true)
+            echo "signed out, $path: HTTP $status"
+            if [ "$status" != 401 ]; then
+              echo "::error::$path answered HTTP $status to a signed-out visitor; it must be 401"
+              errors=$((errors + 1))
+            fi
+          done
 
           PERIOD="$(date '+%B %Y')"
           ENCODED_PERIOD=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))' "$PERIOD")
@@ -84,15 +93,6 @@ jobs:
             echo "- Email API delivery_mode: \`$MODE\`"
             echo "- No POST, workflow dispatch, provider probe, or email alert was performed."
           } >> "$GITHUB_STEP_SUMMARY"
-
-          if ! jq -e '.players | type == "array"' /tmp/health-players.json >/dev/null; then
-            echo "::error::Players API did not return an array"
-            errors=$((errors + 1))
-          fi
-          if jq -e '.players[] | has("email") or has("phone") or has("is_admin")' /tmp/health-players.json >/dev/null; then
-            echo "::error::Public players response contains private fields"
-            errors=$((errors + 1))
-          fi
 
           if [ "$errors" -gt 0 ]; then
             exit 1
