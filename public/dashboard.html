@@ -11,27 +11,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
+    <link rel="stylesheet" href="/css/base.css">
     <style>
-        :root {
-            --pink: #d165a4;
-            --orange: #ec613e;
-            --peach: #e7b4b5;
-            --bg-gradient: linear-gradient(135deg, var(--pink) 0%, var(--orange) 50%, var(--peach) 100%);
-            --text-white: #ffffff;
-            --text-dark: #1a1a1a;
-            --text-muted: rgba(255, 255, 255, 0.7);
-            --card-bg: rgba(255, 255, 255, 0.15);
-            --card-bg-solid: rgba(255, 255, 255, 0.95);
-            --card-border: rgba(255, 255, 255, 0.2);
-            --font-display: 'Poppins', 'Helvetica Neue', sans-serif;
-            --font-body: 'Inter', 'Helvetica Neue', sans-serif;
-            --success-green: #22c55e;
-            --error-red: #ef4444;
-            --warning-yellow: #eab308;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
         body {
             font-family: var(--font-body);
             background: var(--bg-gradient);
@@ -41,25 +22,7 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Grainy Texture */
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            opacity: 0.12;
-            pointer-events: none;
-            z-index: 9999;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-        }
-
         /* Header */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 1.5rem 2rem;
-            background: linear-gradient(180deg, rgba(209, 101, 164, 0.3) 0%, transparent 100%);
-        }
 
         .logo {
             font-family: var(--font-display);
@@ -120,18 +83,6 @@
             margin-bottom: 1.5rem;
             border-radius: 12px;
             font-size: 0.9rem;
-        }
-
-        .message.success {
-            background: rgba(34, 197, 94, 0.2);
-            border: 1px solid var(--success-green);
-            color: #bbf7d0;
-        }
-
-        .message.error {
-            background: rgba(239, 68, 68, 0.2);
-            border: 1px solid var(--error-red);
-            color: #fecaca;
         }
 
         .hidden { display: none !important; }
@@ -892,12 +843,6 @@
             background: var(--error-red);
             color: white;
         }
-
-        /* Brand logo image */
-        .logo-img { display: block; width: 44px; height: 44px; border-radius: 50%; }
-        .footer-logo-img { display: block; width: 36px; height: 36px; border-radius: 50%; }
-        .page-logo-img { display: block; width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; }
-        .hero-logo { display: block; width: clamp(200px, 40vw, 360px); height: auto; margin: 0 auto; border-radius: 50%; filter: drop-shadow(0 18px 30px rgba(0,0,0,0.25)); }
     </style>
 </head>
 <body>
