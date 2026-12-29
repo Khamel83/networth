@@ -187,6 +187,9 @@ class handler(BaseHTTPRequestHandler):
             if not signed_in_email(self):
                 self._send_json(401, {"success": False, "error": "Please log in"})
                 return
+            # This season only: earlier seasons stay in the database.
+            from api.league_calendar import current_season, in_season
+            season = current_season(table)
             # Fetch matches and players separately, then join in Python
             matches_response = table('matches').select('*').order('created_at', desc=True).execute()
             players_response = table('players').select('id, name').execute()
@@ -197,6 +200,8 @@ class handler(BaseHTTPRequestHandler):
             # Enrich matches with player names
             matches = []
             for m in matches_response.data:
+                if not in_season(m, season):
+                    continue
                 p1 = players_map.get(m['player1_id'], {})
                 p2 = players_map.get(m['player2_id'], {})
                 matches.append({
@@ -213,6 +218,7 @@ class handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({
                 "success": True,
                 "matches": matches,
+                "season": season,
                 "source": source
             }).encode())
 
@@ -269,6 +275,11 @@ class handler(BaseHTTPRequestHandler):
                 .or_(f'(player1_id.eq.{player_id},player2_id.eq.{player_id})')\
                 .eq('status', 'pending')\
                 .execute()
+
+            # This season only: last year's unplayed matches leave the list
+            from api.league_calendar import current_season, in_season
+            season = current_season(table)
+            assignments_result.data = [a for a in assignments_result.data or [] if in_season(a, season)]
 
             # A pairing whose match is already recorded isn't outstanding, even if
             # closing it failed earlier (self-reconciling; no retry needed)

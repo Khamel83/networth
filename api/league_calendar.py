@@ -95,3 +95,16 @@ def paused_month_for_league_email(action, label):
         return None
     month = period_label(_month_start(label))
     return month if is_paused_period(month) else None
+
+
+def current_season(table):
+    """The season (year) the member pages show. start_season() moves it, each January 1."""
+    state = table('season_state').select('current_season').execute()
+    if state.error or not state.data:
+        raise RuntimeError(f'Could not read the season: {state.error}')
+    return state.data[0]['current_season']
+
+
+def in_season(row, season):
+    """True when a match or pairing belongs to this season ("January 2027" -> 2027)."""
+    return str(row.get('period_label') or '').strip().endswith(str(season))
