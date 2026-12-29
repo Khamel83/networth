@@ -66,7 +66,7 @@ Each line is in force. Older wording and evidence: [CONTEXT.md before the cleanu
 
 - **December 28, 2026 (owner):** the repository stays public for now. This replaces the December 27 decision to make it private after January 4. Steps if that changes: TODO M-10.
 - **December 28, 2026 (owner):** standings and all member data are for signed-in members only. Nothing about members is public.
-- **December 28, 2026 (owner):** 2026 matches are over, so the season moves to 2027 now, when `start_season(2027)` is run after deploy (TODO M-16). Member pages show the current season only; nothing is deleted. No new score deadlines.
+- **December 28, 2026 (owner):** 2026 matches are over, so the season moved to 2027 that day. Later seasons start by themselves each January 1. Member pages show the current season only; nothing is deleted. No new score deadlines.
 - **December 28, 2026 (owner):** simplify the code, the pages and the documents. How the site looks is the organizers' choice and does not change.
 - **December 28, 2026 (owner):** emails and pairings must survive a late or dropped GitHub job. GitHub Actions is the first try. A Vercel evening backup sends the same approved emails if GitHub did not.
 - **December 27, 2026 (organizers):** the price is written "$50/year". A membership runs to the last day of the month in which its year is up. The next year starts when this one ends.
