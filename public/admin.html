@@ -1147,7 +1147,7 @@
                         'Authorization': `Bearer ${authToken}`
                     },
                     body: JSON.stringify({
-                        action: 'approve',
+                        action: 'activate',
                         player_id: playerId
                     })
                 });
@@ -1155,37 +1155,6 @@
                 const data = await response.json();
                 if (data.success) {
                     showMessage(`${playerName} restored to the league.`, 'success');
-                    loadPlayers();
-                } else {
-                    throw new Error(data.error);
-                }
-            } catch (err) {
-                showMessage(err.message, 'error');
-            }
-        }
-
-        // Reject player (didn't pay)
-        async function rejectPlayer(playerId, playerName) {
-            if (!confirm(`Reject ${playerName}? This will delete their signup.`)) {
-                return;
-            }
-
-            try {
-                const response = await fetch('/api/admin', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${authToken}`
-                    },
-                    body: JSON.stringify({
-                        action: 'reject',
-                        player_id: playerId
-                    })
-                });
-
-                const data = await response.json();
-                if (data.success) {
-                    showMessage(`${playerName} rejected and removed.`, 'success');
                     loadPlayers();
                 } else {
                     throw new Error(data.error);

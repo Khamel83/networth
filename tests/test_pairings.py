@@ -350,7 +350,6 @@ class TestValidationGate:
         """
         If A+B are in all_time_pairs AND in forced_repeats, gate should allow it.
         """
-        all_assignments = [make_assignment(1, 2, 'January 2026')]
         all_time_pairs = {frozenset([1, 2]): 'January 2026'}
         forced_repeats = {frozenset([1, 2])}  # Tracked as unavoidable
 
@@ -360,7 +359,7 @@ class TestValidationGate:
             for p in pairings:
                 key = frozenset([p['player1']['id'], p['player2']['id']])
                 if key in all_time_pairs and key not in forced_repeats:
-                    return False, f"Avoidable repeat"
+                    return False, "Avoidable repeat"
             return True, None
 
         ok, err = gate_check([fake_pairing], all_time_pairs, forced_repeats)

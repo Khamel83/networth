@@ -5,7 +5,7 @@ turns a complete run snapshot into a pairing plan and leaves persistence to the
 HTTP handler.
 """
 
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Set, Tuple
 
 from api.ratings import new_rating_state, rebuild_ratings
 

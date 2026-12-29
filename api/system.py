@@ -10,11 +10,11 @@ Routes:
 from http.server import BaseHTTPRequestHandler
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 # Initialize Sentry for error tracking
 from api.sentry_init import init_sentry
-from api.reliability import preflight, try_start_run, append_event, update_run, is_stale_run
+from api.reliability import preflight, try_start_run, append_event, update_run
 from api.email_policy import delivery_mode, require_cron_secret
 init_sentry()
 
@@ -191,7 +191,7 @@ class handler(BaseHTTPRequestHandler):
         }).encode())
 
     def do_POST(self):
-        """Handle POST requests - currently only report_issue"""
+        """report_issue (anyone) and reconcile_month (cron secret)."""
         self._run_id = None
         self._run_action = None
         try:
@@ -206,10 +206,6 @@ class handler(BaseHTTPRequestHandler):
                 self._handle_report_issue(data)
             elif action == 'reconcile_month':
                 self._handle_reconcile_month(data)
-            elif action == 'check_email_connectivity':
-                self._handle_check_email_connectivity()
-            elif action == 'unlock_stale_runs':
-                self._handle_unlock_stale_runs(data)
             else:
                 self._send_error(400, f"Unknown action: {action}")
 
@@ -372,82 +368,6 @@ class handler(BaseHTTPRequestHandler):
             'remaining_issues': issues,
             'status': status,
         })
-
-    def _handle_check_email_connectivity(self):
-        """Validate Resend API key by making a read-only API call"""
-        if not require_cron_secret(self):
-            return
-
-        if delivery_mode() != 'live':
-            self._send_success({
-                'email_service': 'not_checked',
-                'provider': 'resend',
-                'delivery_mode': delivery_mode(),
-                'outcome': 'delivery_disabled',
-            })
-            return
-
-        import resend
-
-        api_key = os.environ.get('RESEND_API_KEY')
-        if not api_key:
-            self._send_error(500, "RESEND_API_KEY not configured")
-            return
-
-        resend.api_key = api_key
-        try:
-            resend.ApiKeys.list()
-            self._send_success({"email_service": "connected", "provider": "resend"})
-        except resend.exceptions.AuthenticationError as e:
-            self._send_error(500, f"Resend authentication failed: {str(e)}")
-        except Exception as e:
-            self._send_error(500, f"Resend connectivity check failed: {str(e)}")
-
-    def _handle_unlock_stale_runs(self, data):
-        """Mark stale 'running' automation_runs as failed so locks can be retried.
-
-        Only rows running longer than STALE_RUN_AFTER are touched."""
-        from api.supabase_http import table
-
-        cron_secret = os.environ.get('CRON_SECRET', '')
-        if not cron_secret:
-            self._send_error(500, "CRON_SECRET not configured")
-            return
-        auth = self.headers.get('Authorization', '').replace('Bearer ', '')
-        if auth != cron_secret:
-            self._send_error(401, "Unauthorized")
-            return
-
-        # optional: only unlock a specific automation action. Not 'action': that key
-        # is the request's own action ('unlock_stale_runs') and matched no run.
-        action_filter = data.get('run_action')
-        period_filter = data.get('period_label')  # optional: only a specific period
-
-        q = table('automation_runs').select('id, action, period_label, started_at').in_('status', ['running'])
-        if action_filter:
-            q = q.eq('action', action_filter)
-        if period_filter:
-            q = q.eq('period_label', period_filter)
-
-        result = q.execute()
-        if result.error:
-            self._send_error(500, f"Failed to query stale runs: {result.error}")
-            return
-
-        unlocked = []
-        now = datetime.now(timezone.utc)
-        for row in (result.data or []):
-            if not is_stale_run(row.get('started_at'), now):
-                continue
-            upd = table('automation_runs').update({
-                'status': 'failed_terminal',
-                'ended_at': datetime.now(timezone.utc).isoformat(),
-                'error_json': {'reason': 'manually unlocked via admin action'},
-            }).eq('id', row['id']).execute()
-            if not upd.error:
-                unlocked.append({'id': row['id'], 'action': row['action'], 'period_label': row['period_label']})
-
-        self._send_success({'unlocked': unlocked, 'count': len(unlocked)})
 
     def _send_success(self, data):
         self.send_response(200)

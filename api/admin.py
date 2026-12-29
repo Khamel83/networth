@@ -11,7 +11,6 @@ Uses password-based auth (no Supabase Auth).
 """
 from http.server import BaseHTTPRequestHandler
 import json
-import os
 from datetime import date, datetime, timezone
 from urllib.parse import parse_qs, urlparse
 
@@ -366,7 +365,6 @@ class handler(BaseHTTPRequestHandler):
                 self._send_error(404, "Player not found")
                 return
 
-            player_data = player.data[0] if isinstance(player.data, list) else player.data
             if action in MEMBERSHIP_ACTIONS:
                 return self._membership_action(action, player_id, data, email)
             updates = {}
@@ -397,41 +395,12 @@ class handler(BaseHTTPRequestHandler):
                     if 'evening' in avail:
                         updates['available_evening'] = bool(avail['evening'])
 
-            elif action == 'activate' or action == 'approve':
-                # Approve/activate player (after Venmo verification)
+            elif action == 'activate':
                 updates['is_active'] = True
 
             elif action == 'deactivate':
                 # Deactivate player (soft delete)
                 updates['is_active'] = False
-
-            elif action == 'reject':
-                # Reject player signup - deactivate (RLS blocks deletes)
-                reject_result = table('players').update({'is_active': False}).eq('id', player_id).execute()
-                if reject_result.error:
-                    self._send_error(500, f"Failed to reject player: {reject_result.error}")
-                    return
-                self._send_success({
-                    'message': f"Player {player_data.get('name')} rejected",
-                    'rejected': True
-                })
-                return
-
-            elif action == 'update_games':
-                # Admin fix for total_games (e.g., correcting doubled scores)
-                total_games = data.get('total_games')
-                if total_games is None:
-                    self._send_error(400, "total_games required")
-                    return
-                games_result = table('players').update({'total_games': int(total_games)}).eq('id', player_id).execute()
-                if games_result.error:
-                    self._send_error(500, f"Failed to update games count: {games_result.error}")
-                    return
-                self._send_success({
-                    'message': f"Games updated for {player_data.get('name')}",
-                    'total_games': int(total_games)
-                })
-                return
 
             else:
                 self._send_error(400, f"Unknown action: {action}")

@@ -165,6 +165,7 @@ def _call(db, auth='Bearer s3cret', now=NOW, send=None, submit=None):
                                   'EMAIL_DELIVERY_MODE': 'live'}), \
             patch.object(handler, '_submit_monthly_report', submit or Mock(
                 side_effect=AssertionError('unexpected report submission'))), \
+            patch.object(handler, '_submit', Mock(return_value=503)), \
             patch('api.supabase_http.table', fake(db)), \
             patch('api.system.datetime', FrozenDatetime), \
             patch('api.email.send_email', send):

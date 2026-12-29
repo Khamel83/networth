@@ -4,8 +4,7 @@ Uses raw HTTP calls to Supabase REST API instead of the heavy Python client
 """
 import httpx
 import os
-import json
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 
 
 # Cache for Supabase connection info
