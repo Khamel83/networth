@@ -9,7 +9,6 @@ Finished work with its evidence, up to December 28, 2026: [the old list](https:/
 - [ ] M-13 No silent misses (owner, December 28, 2026): evening backup on Vercel Cron, locks that expire, no green run without a record, match emails recovered after a crash. Tests: `tests/test_missed_jobs.py`. Live since December 28, 2026: https://github.com/Khamel83/networth/pull/123. Next: check with M-3 that December 31, January 3 and January 4 each ran once.
 - [ ] January 4, 2027: if the count is odd, confirm that Natalie sat out and got the skip email, and that Ashley is next. Confirm that the scheduled workflows stayed on.
 - [ ] M-14 Split the long `do_POST` functions in `api/email.py` and `api/pairings.py`, and remove the actions nothing calls (`check_recent_send`, `resend_match_emails`, `send`, `send_welcome`, `clear_period`). Not before the January 4 pairings are checked: these two files send the January emails.
-- [ ] M-16 Move the site to the 2027 season (owner, December 28, 2026). After deploy, run `start_season(2027)`. Until it runs, `season_state` reads 2026 and member pages keep showing 2026 data. This change adds no scheduled job that advances the season, so the call must also be run each January 1 until one exists. Next: confirm that the dashboard, Match History and profiles show 2027 afterwards.
 - [ ] After the first eligible natural recovery of the monthly report, verify both organizer delivery records and one hour of Resend request analytics. The first eligible report covers January 2027.
 - [ ] Yearly: domain renewal, Resend domain check, CSV export of players/matches
 
@@ -19,7 +18,7 @@ Finished work with its evidence, up to December 28, 2026: [the old list](https:/
 
 ## Done
 
-- [x] M-17 and the season filter of M-16 are merged (owner, December 28, 2026). The dashboard's month boxes, Report Score and Match History, and Match History on member profiles, show the current season only, as set by `season_state`. The month boxes now work for every member. Earlier matches stay in the database. The season switch itself is still pending: see the open M-16 item.
+- [x] M-16, M-17 The site moved to the 2027 season on December 28, 2026, 10:19 PM PT (owner): https://github.com/Khamel83/networth/pull/127, then `start_season(2027)`. The archived 2026 totals equal the old totals for all 55 accounts; all 90 matches are kept. The dashboard and member profiles show the current season only, and the month boxes work for every member. The daily membership job (`api/membership_emails.py`) starts each new season on January 1.
 - [x] M-15 Cleanup (owner, December 28, 2026): member data behind sign-in (https://github.com/Khamel83/networth/pull/124), one shared stylesheet, unused code and files removed, documents cut. Restore point: tag `before-cleanup-2026-12-28`.
 - [x] M-11, M-12 Resend Forge is active for `networthtennis.com` (December 28, 2026). Keep the old `send` and `resend._domainkey` DNS records: Resend moves sending over gradually and falls back to them. Resend does not move a domain off Forge. Full-access key: 1Password vault Infra, item `Resend API key: Dec28_API`.
 
