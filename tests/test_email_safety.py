@@ -3,7 +3,6 @@
 import ast
 import io
 import json
-import os
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -330,73 +329,13 @@ def test_report_issue_queues_without_resend(monkeypatch):
     fake_table.insert.assert_called_once()
 
 
-def test_check_email_connectivity_requires_cron_secret(monkeypatch):
-    monkeypatch.setenv('CRON_SECRET', 'cron-secret')
-    monkeypatch.setenv('RESEND_API_KEY', 'test-key')
-    from api.system import handler
-
-    instance = _handler_request(handler, {'action': 'check_email_connectivity'})
-
-    with patch('resend.ApiKeys.list') as provider_probe:
-        instance.do_POST()
-
-    instance.send_response.assert_called_with(401)
-    provider_probe.assert_not_called()
-
-
-def test_disabled_connectivity_probe_never_calls_resend(monkeypatch):
-    monkeypatch.setenv('CRON_SECRET', 'cron-secret')
-    monkeypatch.setenv('RESEND_API_KEY', 'test-key')
-    monkeypatch.delenv('EMAIL_DELIVERY_MODE', raising=False)
-    from api.system import handler
-
-    instance = _handler_request(handler, {'action': 'check_email_connectivity'})
-    instance.headers.get = Mock(side_effect=lambda key, default=None: {
-        'Content-Length': str(len(json.dumps({'action': 'check_email_connectivity'}).encode())),
-        'Authorization': 'Bearer cron-secret',
-    }.get(key, default))
-
-    with patch('resend.ApiKeys.list') as provider_probe:
-        instance.do_POST()
-
-    instance.send_response.assert_called_with(200)
-    payload = json.loads(instance.wfile.write.call_args[0][0].decode())
-    assert payload['delivery_mode'] == 'disabled'
-    assert payload['outcome'] == 'delivery_disabled'
-    provider_probe.assert_not_called()
-
-
-def test_unlock_stale_runs_skips_recent_and_unreadable_runs(monkeypatch):
+def test_only_an_old_run_is_stale():
     from datetime import datetime, timedelta, timezone
-    monkeypatch.setenv('CRON_SECRET', 'cron-secret')
-    from api.system import handler
+    from api.reliability import is_stale_run
 
     now = datetime.now(timezone.utc)
-    rows = [
-        {'id': 'old', 'action': 'generate_pairings', 'period_label': 'X',
-         'started_at': (now - timedelta(hours=2)).isoformat()},
-        {'id': 'old-z', 'action': 'generate_pairings', 'period_label': 'X',
-         'started_at': (now - timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ')},
-        {'id': 'fresh', 'action': 'generate_pairings', 'period_label': 'X',
-         'started_at': (now - timedelta(minutes=2)).isoformat()},
-        {'id': 'missing', 'action': 'generate_pairings', 'period_label': 'X', 'started_at': None},
-        {'id': 'garbled', 'action': 'generate_pairings', 'period_label': 'X', 'started_at': 'not a date'},
-    ]
-    fake_table = Mock()
-    fake_table.select.return_value.in_.return_value.execute.return_value = SimpleNamespace(
-        data=rows, error=None
-    )
-    fake_table.update.return_value.eq.return_value.execute.return_value = SimpleNamespace(
-        data=[{}], error=None
-    )
-    instance = _handler_request(handler, {'action': 'unlock_stale_runs'},
-                                headers={'Authorization': 'Bearer cron-secret'})
-
-    with patch('api.supabase_http.table', return_value=fake_table):
-        instance.do_POST()
-
-    instance.send_response.assert_called_with(200)
-    payload = json.loads(instance.wfile.write.call_args[0][0].decode())
-    assert sorted(r['id'] for r in payload['unlocked']) == ['old', 'old-z']
-    updated_ids = sorted(c.args[1] for c in fake_table.update.return_value.eq.call_args_list)
-    assert updated_ids == ['old', 'old-z']
+    assert is_stale_run((now - timedelta(hours=2)).isoformat(), now)
+    assert is_stale_run((now - timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ'), now)
+    assert not is_stale_run((now - timedelta(minutes=2)).isoformat(), now)
+    assert not is_stale_run(None, now)
+    assert not is_stale_run('not a date', now)

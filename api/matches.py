@@ -10,8 +10,7 @@ Match reporting flow:
 """
 from http.server import BaseHTTPRequestHandler
 import json
-import os
-from datetime import datetime, timezone
+from datetime import datetime
 
 # Initialize Sentry for error tracking
 from api.sentry_init import init_sentry
@@ -570,15 +569,3 @@ class handler(BaseHTTPRequestHandler):
         self.send_header('Access-Control-Allow-Origin', '*')
         self.end_headers()
         self.wfile.write(json.dumps(payload).encode())
-
-    def _send_demo_response(self, data):
-        """Send response when database not available (demo mode)"""
-        self.send_response(200)
-        self.send_header('Content-Type', 'application/json')
-        self.send_header('Access-Control-Allow-Origin', '*')
-        self.end_headers()
-        self.wfile.write(json.dumps({
-            "success": True,
-            "message": "Match recorded (demo mode)",
-            "match": data
-        }).encode())

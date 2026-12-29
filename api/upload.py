@@ -13,7 +13,6 @@ Uses Supabase REST API (no Python storage client).
 from http.server import BaseHTTPRequestHandler
 import json
 import os
-import io
 import base64
 import uuid
 import httpx
@@ -221,7 +220,7 @@ class handler(BaseHTTPRequestHandler):
 
             # Validate file type
             if file_type not in self.ALLOWED_TYPES:
-                self._send_error(400, f"Invalid file type. Allowed: JPEG, PNG, WebP")
+                self._send_error(400, "Invalid file type. Allowed: JPEG, PNG, WebP")
                 return
 
             # Validate file size

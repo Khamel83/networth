@@ -2,8 +2,6 @@
 
 This context defines the language and invariants for assigning monthly matches in a small, dynamic women's tennis league.
 
-**November 2026 organizer report**: The December 2 schedule left no GitHub run and no production job or delivery record. The December league pause applies to December activity. Omar requested a read-only check on December 3 and asked that no email be sent. See [handoff](HANDOFF.md#november-organizer-report-missed-its-december-2-schedule--december-3-2026). The recovery change applies to future reports. It excludes the November report from automatic recovery.
-
 ## Pairing rules
 
 **Eligible player**:
@@ -61,6 +59,24 @@ _Avoid_: new player, inactive player
 **Admin flex**:
 A league administrator who voluntarily sits out when the eligible roster is odd so the remaining Players can be paired. Natalie and Ashley take this turn back and forth, whichever months are odd.
 _Avoid_: skipped player, exception player
+
+## Decisions
+
+Each line is in force. Older wording and evidence: [CONTEXT.md before the cleanup](https://github.com/Khamel83/networth/blob/before-cleanup-2026-12-28/CONTEXT.md). The pairing and rating decisions are in [docs/adr](docs/adr).
+
+- **December 28, 2026 (owner):** the repository stays public for now. This replaces the December 27 decision to make it private after January 4. Steps if that changes: TODO M-10.
+- **December 28, 2026 (owner):** standings and all member data are for signed-in members only. Nothing about members is public.
+- **December 28, 2026 (owner):** simplify the code, the pages and the documents. How the site looks is the organizers' choice and does not change.
+- **December 28, 2026 (owner):** emails and pairings must survive a late or dropped GitHub job. GitHub Actions is the first try. A Vercel evening backup sends the same approved emails if GitHub did not.
+- **December 27, 2026 (organizers):** the price is written "$50/year". A membership runs to the last day of the month in which its year is up. The next year starts when this one ends.
+- **December 27, 2026 (owner):** stay on Resend's free plan, 100 emails per UTC day, and split the emails around its reset at 4 PM PST. At about 80 members, move to a provider with a higher daily limit.
+- **December 25, 2026 (owner):** a renewal is complete when the member taps the dashboard's Venmo button, because Venmo covers the site on a phone. Organizers check Venmo afterwards.
+- **December 25, 2026 (owner):** each January the standings reset. The rating used for matching does not; it is rebuilt from every match ever played.
+- **December 23, 2026 (owner):** build the 2027 memberships. Payment is an honor system. The organizers pay and expire like everyone else.
+- **November 3, 2026 (owner):** any real score is accepted, also from a match cut short. The league is a community, not a ratings contest.
+- **November 2, 2026 (organizers):** no matches in December 2026.
+- **November 2, 2026 (owner):** the odd-count turn passes back and forth between the two organizers. Whoever sat out last plays next time.
+
 <!-- janitor:begin:recent -->
 ## Recent source activity
 
@@ -78,21 +94,3 @@ _Avoid_: skipped player, exception player
 - **Pending verification**: Confirm admin emails (monthly report + sign-ups) are sent to both admins.
 - **Pending verification**: Verify atomic score corrections work end-to-end via the DB function.
 <!-- janitor:end:recent -->
-
-## 2027 memberships — December 23, 2026
-
-Decision: the owner asked to build Ashley's 2027 requirements in a worktree. This replaces the November 25 "No". Ashley may still change the document. Ashley's update made payment an honor system: the member's "I paid" activates the membership, and organizers check Venmo afterwards. Released December 25, 2026, after Ashley's approval. See [handoff](HANDOFF.md).
-
-Decision, December 25, 2026 (owner, after Ashley's review): a renewal is complete when the member taps the dashboard's Venmo button. On a phone Venmo covers the site, so no step may depend on coming back. Organizers still check Venmo afterwards.
-
-Decision, December 27, 2026 (Ashley, through the owner): the price is written "$50/year", not "$50 for 12 months". A membership runs to the last day of the month in which its year is up, so a January 9 member has until January 31 to renew. The next year starts when this one ends.
-
-Decision, December 27, 2026 (owner): stay on Resend's free plan (100 emails per UTC day) and split the emails around its reset at 4 PM PST. When the league nears the limit (about 80 members, because an invitation is one email each), change to a provider with a higher daily limit.
-
-Decision, December 28, 2026 (owner): standings and all member data are for signed-in members only. Nothing about members is public.
-
-Decision, December 28, 2026 (owner): emails and pairings must survive a late or dropped GitHub job. GitHub Actions stays the first try; a Vercel evening backup sends the same approved emails if GitHub did not. See RUNBOOK, "When GitHub Is Late".
-
-Decision, December 27, 2026 (owner): this repository goes private after the January 4, 2027 pairings are verified; not urgent. Steps: TODO M-10.
-
-Decision, December 25, 2026 (owner): each January the public standings reset, and the skill rating used for matching does not. The rating is rebuilt from every match ever played (`api/ratings.py`), so a reset cannot change it. Checked against production data: ratings and pairs were identical before and after a reset.

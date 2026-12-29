@@ -308,16 +308,6 @@ def test_signup_never_reopens_an_admin_account():
     assert tables['players'][-1]['password_hash'] == 'old'
 
 
-def test_signup_never_reopens_an_admin_account():
-    tables = seed()
-    tables['players'].append({'id': 'r', 'name': 'Old Admin', 'email': 'rosa7@example.net', 'password_hash': 'old',
-                              'is_active': False, 'is_admin': True, 'total_games': 0, 'matches_played': 0})
-    status, _ = _join(FakeDB(tables), JOIN_BODY)
-    assert status == 400
-    assert tables['players'][-1]['is_active'] is False
-    assert tables['players'][-1]['password_hash'] == 'old'
-
-
 def test_admin_rejects_assignment_for_other_players():
     tables = seed()
     tables['players'].append({'id': 'z', 'name': 'Zoe', 'email': 'z@example.net', 'total_games': 0,
@@ -741,3 +731,23 @@ def test_admin_player_update_reads_back_only_admin_columns():
     assert '*' not in seen
     assert seen[-1] == admin.ADMIN_COLUMNS
     assert 'password' not in admin.ADMIN_COLUMNS and 'token' not in admin.ADMIN_COLUMNS
+
+
+def test_every_action_the_pages_send_exists_in_the_admin_api():
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    api = (root / 'api/admin.py').read_text()
+    source = (root / 'public/admin.html').read_text()
+    sent = set(re.findall(r"action: '(\w+)'", source))
+    assert 'activate' in sent and 'deactivate' in sent
+    assert [a for a in sorted(sent) if f"'{a}'" not in api and a != 'generate_pairings'] == []
+
+
+def test_restore_makes_a_removed_member_active_again():
+    tables = seed()
+    tables['players'].append({'id': 'r', 'name': 'Rosa Lee', 'email': 'rosa7@example.net', 'is_active': False,
+                              'total_games': 41, 'matches_played': 5})
+    status, data = call_admin(FakeDB(tables), 'do_POST', {'action': 'activate', 'player_id': 'r'})
+    assert status == 200, data
+    assert tables['players'][-1]['is_active'] is True

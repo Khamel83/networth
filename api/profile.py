@@ -11,7 +11,6 @@ Uses password-based auth (no Supabase Auth).
 """
 from http.server import BaseHTTPRequestHandler
 import json
-import os
 from urllib.parse import parse_qs, urlparse
 
 # Initialize Sentry for error tracking

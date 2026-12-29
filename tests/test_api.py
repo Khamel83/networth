@@ -5,7 +5,7 @@ Run via pytest or GitHub Actions CI/CD
 import os
 import json
 import sys
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import Mock, patch
 
 # Add project root to path for imports (so `from api.email import ...` works)
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -80,7 +80,6 @@ class TestSystemAPI:
     def test_system_health_returns_ok(self):
         """GET /api/system should return healthy status"""
         from api.system import handler
-        import io
 
         mock_request = Mock()
         mock_handler = handler(mock_request, None, None)
@@ -90,7 +89,8 @@ class TestSystemAPI:
         mock_handler.end_headers = Mock()
         mock_handler.wfile = Mock()
 
-        mock_handler.do_GET()
+        with patch('api.supabase_http.table'):
+            mock_handler.do_GET()
 
         # Verify success response
         mock_handler.send_response.assert_called_with(200)
@@ -215,7 +215,6 @@ class TestWorkflowGateCheck:
     def test_gate_check_logic_last_day(self):
         """Gate-check should return true on actual last day"""
         # This logic is in bash in the workflow, testing the concept here
-        from datetime import datetime
         import calendar
 
         # Test: February 2025 (non-leap year) has 28 days
@@ -234,7 +233,6 @@ class TestWorkflowGateCheck:
     def test_gate_check_logic_non_last_day(self):
         """Gate-check should skip on non-last days like Feb 27 when last day is Feb 28"""
         # For 30-day month, day 29 should run, days 28-29 might be skipped depending
-        from datetime import datetime
         import calendar
 
         # March has 31 days
@@ -342,7 +340,7 @@ class TestAuthAPI:
         try:
             from api import auth
             assert hasattr(auth, 'handler')
-        except ImportError as e:
+        except ImportError:
             # Module may fail on import due to env vars, check syntax
             import py_compile
             import tempfile
@@ -404,8 +402,6 @@ class TestMatchesAPI:
 
     def test_post_match_builds_correct_data_without_assignment(self):
         """Extra match flow: assignment_id is optional, match still records"""
-        from api.matches import handler
-        import io
 
         # Simulate POST body for an extra match (no assignment_id)
         body = json.dumps({
@@ -501,7 +497,6 @@ class TestPairingsAPI:
     def test_pairings_get_includes_contact_but_excludes_sensitive_fields(self):
         """GET /api/pairings should expose coordination data but not sensitive columns."""
         from api.pairings import handler
-        import io
 
         class FakeResult:
             def __init__(self, data=None, error=None):
@@ -1030,8 +1025,6 @@ class TestEmailReliability:
 
     def test_midmonth_reminder_skips_already_sent_pairs(self):
         """Midmonth reminder should only send to pairs with reminder_sent_at = null"""
-        from api.email import handler
-        import io
 
         # Verify the query uses is_('reminder_sent_at', 'null')
         # This is a structural test — we verify the filter exists in the code
