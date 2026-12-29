@@ -35,7 +35,8 @@ def get_player_by_email(email):
 
 
 def get_player_matches(player_id):
-    """Get match history for a player"""
+    """Get this season's match history for a player"""
+    from api.league_calendar import current_season, in_season
     from api.supabase_http import table
 
     try:
@@ -43,12 +44,13 @@ def get_player_matches(player_id):
         matches_response = table('matches').select('*')\
             .or_(f'(player1_id.eq.{player_id},player2_id.eq.{player_id})')\
             .order('created_at', desc=True)\
-            .limit(10)\
             .execute()
+        season = current_season(table)
+        season_matches = [m for m in matches_response.data if in_season(m, season)][:10]
 
         # Get all unique player IDs from matches
         player_ids = set()
-        for m in matches_response.data:
+        for m in season_matches:
             if m.get('player1_id'):
                 player_ids.add(m['player1_id'])
             if m.get('player2_id'):
@@ -61,7 +63,7 @@ def get_player_matches(player_id):
             players_map = {p['id']: p for p in players_response.data}
 
         matches = []
-        for m in matches_response.data:
+        for m in season_matches:
             is_player1 = m['player1_id'] == player_id
             opponent_id = m['player2_id'] if is_player1 else m['player1_id']
             opponent = players_map.get(opponent_id, {})

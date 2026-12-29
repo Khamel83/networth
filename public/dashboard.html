@@ -1718,9 +1718,19 @@
             const grid = document.getElementById('score-grid');
             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const fullMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-            const currentDate = new Date();
-            const currentMonth = currentDate.getMonth();
-            const currentYear = currentDate.getFullYear();
+            const auth = { headers: { 'Authorization': `Bearer ${token}` } };
+            let historyData = {}, outstandingData = {};
+            try {
+                [historyData, outstandingData] = await Promise.all(
+                    ['/api/matches', '/api/matches?action=outstanding'].map(async url => (await fetch(url, auth)).json())
+                );
+            } catch (err) {
+                console.error('Failed to load score grid:', err);
+            }
+            // The boxes show the current season. The API sends only that season's matches.
+            const now = new Date();
+            const season = historyData.season || now.getFullYear();
+            const currentMonth = season === now.getFullYear() ? now.getMonth() : -1;
 
             // Build initial grid
             let gridHtml = '';
@@ -1739,35 +1749,7 @@
             });
             grid.innerHTML = gridHtml;
 
-            // Fetch match history and assignments to populate scores
             try {
-                const historyRes = await fetch('/api/matches', { headers: { 'Authorization': `Bearer ${token}` } });
-                const historyData = await historyRes.json();
-
-                // Fetch pending pairings from current and previous month
-                const currentPeriod = `${fullMonths[currentMonth]} ${currentYear}`;
-                const prevMonthIndex = currentMonth === 0 ? 11 : currentMonth - 1;
-                const prevYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-                const prevPeriod = `${fullMonths[prevMonthIndex]} ${prevYear}`;
-
-                const [currentPairingsRes, prevPairingsRes] = await Promise.all([
-                    fetch(`/api/admin?action=pairings&period=${encodeURIComponent(currentPeriod)}`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    }),
-                    fetch(`/api/admin?action=pairings&period=${encodeURIComponent(prevPeriod)}`, {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    })
-                ]);
-
-                const currentPairings = await currentPairingsRes.json();
-                const prevPairings = await prevPairingsRes.json();
-
-                // Combine all pending pairings
-                const allPairings = [
-                    ...(currentPairings.success ? currentPairings.pairings || [] : []),
-                    ...(prevPairings.success ? prevPairings.pairings || [] : [])
-                ];
-
                 // Process completed matches
                 if (historyData.success && historyData.matches) {
                     historyData.matches.forEach(match => {
@@ -1778,8 +1760,6 @@
                         if (parts.length !== 2) return;
 
                         const monthName = parts[0];
-                        const year = parseInt(parts[1]);
-                        if (year !== currentYear) return;
 
                         const monthIdx = fullMonths.indexOf(monthName);
                         if (monthIdx === -1) return;
@@ -1815,24 +1795,17 @@
                 }
 
                 // Mark months with pending matches
-                if (allPairings.length > 0) {
-                    allPairings.forEach(pairing => {
-                        const isPlayer1 = pairing.player1_id === player.id;
-                        const isPlayer2 = pairing.player2_id === player.id;
-                        if (!isPlayer1 && !isPlayer2) return;
-                        if (pairing.status === 'completed') return;
-
+                if (outstandingData.success && outstandingData.matches) {
+                    outstandingData.matches.forEach(pairing => {
                         // Parse period_label to get month index
                         const parts = pairing.period_label.split(' ');
                         if (parts.length !== 2) return;
                         const monthName = parts[0];
-                        const year = parseInt(parts[1]);
-                        if (year !== currentYear) return;
 
                         const monthIdx = fullMonths.indexOf(monthName);
                         if (monthIdx === -1) return;
 
-                        const opponentName = isPlayer1 ? pairing.player2_name : pairing.player1_name;
+                        const opponentName = pairing.opponent_name;
                         const box = document.getElementById(`month-box-${monthIdx}`);
                         const scoreEl = document.getElementById(`month-score-${monthIdx}`);
                         const opponentEl = document.getElementById(`month-opponent-${monthIdx}`);

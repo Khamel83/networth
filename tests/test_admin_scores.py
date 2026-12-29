@@ -98,6 +98,7 @@ def seed():
              'status': 'pending', 'match_id': None},
         ],
         'matches': [],
+        'season_state': [{'current_season': 2026}],
     }
 
 
@@ -469,6 +470,43 @@ def test_dashboard_hides_pairing_once_its_match_is_recorded():
             patch('api.auth.verify_session', return_value='a@example.net'):
         status, data = make_handler(matches, 'do_GET', path='/api/matches?action=outstanding')
     assert [m['opponent_name'] for m in data['matches']] == ['Christina']
+
+
+def test_member_pages_show_only_the_current_season():
+    """Owner, December 28, 2026: the new season starts clean; nothing is deleted."""
+    import api.matches as matches
+    from api.profile import get_player_matches
+    tables = seed()
+    result = {'player1_id': 'a', 'player2_id': 'c', 'set1_p1': 6, 'set1_p2': 4, 'set2_p1': 6, 'set2_p2': 3,
+              'player1_games': 12, 'player2_games': 7}
+    tables['matches'] = [{**result, 'id': 'old', 'period_label': 'November 2026'},
+                         {**result, 'id': 'new', 'period_label': 'February 2027'}]
+    tables['match_assignments'].append({'id': 'as2', 'player1_id': 'a', 'player2_id': 'c',
+                                        'period_label': 'March 2027', 'status': 'pending', 'match_id': None})
+
+    def shown():
+        with patch('api.supabase_http.table', FakeDB(tables)), \
+                patch.object(FakeTable, 'in_', FakeTable.or_, create=True), \
+                patch('api.auth.verify_session', return_value='a@example.net'):
+            _, history = make_handler(matches, 'do_GET', path='/api/matches')
+            _, unplayed = make_handler(matches, 'do_GET', path='/api/matches?action=outstanding')
+            return (history['season'], [m['id'] for m in history['matches']],
+                    [m['period_label'] for m in unplayed['matches']],
+                    [m['period_label'] for m in get_player_matches('a')])
+
+    assert shown() == (2026, ['old'], ['August 2026'], ['November 2026'])
+    tables['season_state'][0]['current_season'] = 2027
+    assert shown() == (2027, ['new'], ['March 2027'], ['February 2027'])
+    assert len(tables['matches']) == 2
+
+
+def test_score_boxes_work_for_every_member():
+    """The boxes once read an organizer-only address, so members' boxes did nothing."""
+    from pathlib import Path
+    page = (Path(__file__).resolve().parents[1] / 'public/dashboard.html').read_text()
+    grid = page.split('async function loadScoreGrid()')[1].split('async function loadMatchHistory()')[0]
+    assert '/api/admin' not in grid
+    assert '/api/matches?action=outstanding' in grid
 
 
 def test_close_pairing_works_without_match_id_column():
