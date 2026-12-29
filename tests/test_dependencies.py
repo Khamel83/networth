@@ -24,8 +24,3 @@ def test_ci_dependencies_are_exactly_pinned():
     lines = _package_lines(ROOT / 'requirements-ci.txt')
     assert lines
     assert all('==' in line for line in lines)
-
-
-def test_vercel_manifest_points_to_pinned_production_manifest():
-    source = (ROOT / 'requirements-vercel.txt').read_text()
-    assert 'requirements.txt' in source

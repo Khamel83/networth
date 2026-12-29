@@ -1,2 +1,0 @@
-# Vercel uses the pinned production manifest in requirements.txt.
-# This file is retained only as an operator pointer.

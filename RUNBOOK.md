@@ -4,49 +4,23 @@ This document covers routine operations and what to do when things go wrong. Des
 
 ---
 
-## League Pause: December 2026
+## Pausing a Month
 
-Organizers decided in November 2026 that the league has no December matches and restarts in January. `api/league_calendar.py` lists the paused month, and the site, watchdog, and workflows all read that list.
+Organizers decided that December 2026 has no matches. `PAUSED_PERIODS` in `api/league_calendar.py` holds the paused months, and the site, the watchdog and the workflows all read it. Nothing is sent or paired for a paused month: the workflow skips the job, and the site refuses it if a run arrives anyway. The site does not announce a pause; organizers do.
 
-| Date | Job | During the pause |
-|------|-----|------------------|
-| Nov 15 | November mid-month reminder | Sends |
-| Nov 27 and Nov 30 | Availability emails about December | Skipped |
-| Dec 1 | December pairings and pairing check | Skipped; **Generate Pairings** on the admin page is refused |
-| Dec 2 | November report to organizers | Sends |
-| Dec 15 | December mid-month reminder | Skipped |
-| Dec 28 | Organizers' 2027 announcement | Sent by the organizers, not by the site |
-| Dec 31 | Opt-in invitation for January | Sends (2027 code) |
-| Jan 3 | Final opt-in reminder for January | Sends (2027 code) |
-| Jan 4 | January pairings and match emails | Run (2027 code); every reliability check applies |
-| Jan 2 | December report to organizers | Skipped |
+To pause another month, add its exact label on an organizer's explicit decision and record it in `CONTEXT.md`. Any other month without pairings is an incident.
 
-The code sends no announcement. Organizers tell members about the pause themselves.
+January 2027 has its own dates (`SPECIAL_CYCLES`): invitation December 31, last call January 3, pairings January 4. Each has its own cron in `biweekly-emails.yml`. The December report to organizers is skipped.
 
-Two checks hold the pause. The scheduled workflow skips the job, and it fails rather than runs if the site's paused list is missing. If a run reaches the site anyway, `POST /api/email` answers `outcome: paused` and sends nothing for availability emails about a paused month or a mid-month reminder in one, including a `reconcile_email_delivery` that would resend one of them.
+## Odd Number of Players
 
-When the player count is odd, Natalie or Ashley sits out, and that organizer gets an email. The turn passes back and forth, whichever months are odd: whoever sat out last plays next time. Ashley sat out November 2026, so Natalie is next, in January 2027 if that count is odd. The system reads this from saved pairings: a month where only one of them was paired counts as the other one sitting out, even after a voluntary pause. Months where both or neither played, including paused months, change nothing.
-
-To pause another month, add its exact label to `PAUSED_PERIODS` on an organizer's explicit decision and add a row here. Any unlisted month without pairings is still an incident.
+Natalie or Ashley sits out and gets an email. Whoever sat out last plays next time. The system reads this from saved pairings: a month where only one of them was paired counts as the other one sitting out. Months where both or neither played change nothing. Ashley sat out November 2026, so Natalie is next.
 
 ---
 
-## 2027 Memberships: Release Order
+## Undo the 2027 Release
 
-Approved by Ashley on December 25, 2026. Migration 10 was applied to production that day, before the merge.
-
-1. Organizers approve the wording and send their 2027 announcement before the first automatic email.
-2. Apply `migrations/10_memberships_2027.sql` to production. The old code keeps working with it.
-3. Run its backfill part again if new members joined between steps 2 and 4.
-4. Merge. Vercel deploys. Check read-only: `GET /api/email` shows `special_cycles`; the admin page lists members.
-5. Check **Needs review**: it lists only members who have not paid, such as the two former social members.
-6. Watch December 31 (invitation), January 3 (reminder), January 4 (pairings).
-
-If the release date moves, change `SPECIAL_CYCLES` and `RENEWAL_EMAILS_START`, and the one-time crons in `biweekly-emails.yml`.
-
-**Month-end rule (December 27, 2026):** `migrations/11_membership_month_end.sql` moves every end date to the last day of its month and replaces `record_membership_payment`. Do not re-run migration 10 after it, because that restores the older function.
-
-To go back: revert the merge. The new tables do no harm. Scores entered after January 1 stay correct, because `players.total_games` keeps the current season.
+Revert the merge of PR #107. The new tables do no harm, and scores stay correct because `players.total_games` keeps the current season. Do not re-run migration 10 after migration 11: it restores the older payment function.
 
 ---
 
@@ -195,7 +169,7 @@ Small league, light touch. Nothing here is monthly.
 
 **If the repo sits untouched for ~2 months:** GitHub turns off scheduled workflows on public repositories after 60 days without activity. The evening backup still runs the league jobs and the watchdog emails you; fix it with Actions tab > pick the workflow > **Enable workflow**, then run it manually.
 
-**Keep the repository public until TODO M-10 is done** (owner, December 27, 2026: private after the January 4 pairings are verified). Making it private without those steps (tried September 2026) moves the workflows onto GitHub's paid minutes; on this account every job then failed instantly without starting. The code holds no secrets (those live in Vercel and GitHub settings).
+**Keep the repository public** (owner, December 28, 2026: public for now). Making it private without the steps in TODO M-10 (tried September 2026) moves the workflows onto GitHub's paid minutes; on this account every job then failed instantly without starting. The code holds no secrets.
 
 **When membership renews:** nothing to do. Each member renews on their own date.
 
@@ -297,30 +271,10 @@ These are set in Vercel and should NOT be changed unless necessary:
 
 What Supabase backs up depends on the plan; check Supabase > Database > Backups. Do not rely on it alone.
 
-The old weekly GitHub backup job was removed in September 2026: it never saved anything, and in this public repository it would have published member emails and phone numbers if it had worked.
-
 To export data (do this at least yearly):
 1. Supabase dashboard > Table Editor
 2. Select table (`players`, `matches`, `match_assignments`)
 3. Click **Export** > CSV and keep it somewhere private (not in this repo)
-
-### Code Backups
-
-Your code is stored in GitHub. As long as you don't delete the repository, your code is safe.
-
----
-
-## Scaling Notes
-
-The current setup supports:
-- Up to ~100 players comfortably
-- Resend free-tier limits depend on plan
-- Unlimited website traffic (Vercel handles scaling)
-
-If you grow beyond 100 players:
-- Consider higher Resend plan for larger volume
-- Consider Supabase Pro plan for more database capacity
-- Contact a developer for assistance
 
 ---
 
@@ -353,7 +307,7 @@ If secrets mismatch, scheduled jobs will fail by design.
 - It uses the general-graph maximum-weight solver, not a size-based greedy fallback; the supported target is 2–100 players.
 - If repeat pairs appear, treat that as a bug and investigate immediately (do not assume expected behavior).
 
-## Database access and applying migrations (agents do this; never ask the owner to)
+## Database Access (agents do this; never ask the owner to)
 
 Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to the owner.
 
@@ -365,5 +319,4 @@ Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to t
   It returns `[]` with HTTP 201 for DDL. Use `begin; ...; commit;` for data fixes so they are all or nothing.
 - **Verify after DDL:** `select proname from pg_proc where proname = '<function>'`.
 - **Move a score to another month:** inside one transaction run `select admin_delete_match_score('<match id>')`, then insert the match in the right month (the insert trigger credits games and closes the pairing).
-- Applied so far: 06, 07 (earlier), 08 `admin_delete_match_score` (November 3, 2026).
-
+- **Applied in production:** migrations 02 to 11. Last: 09 `close_anon_read` (December 23, 2026), 10 `memberships_2027` (December 25), 11 `membership_month_end` (December 27). A new migration gets the next number and a line here.
