@@ -19,12 +19,11 @@ The only exception is an exact month in `PAUSED_PERIODS` (`api/league_calendar.p
 <!-- janitor:begin:capability -->
 ## Shared agent capability: g2k
 
-g2k is the shared remote model-routing and GitHub issue-to-PR capability for
-this workspace.
+g2k is the shared remote model-routing capability for this workspace.
 
 A model may be running locally on the Mac or another machine, but g2k's
-provider access, unattended workers, routing, state, and credentials live on
-the OCI VM. Local machines are callers or observers, not alternate g2k homes.
+provider access, routing, state, and credentials live on the OCI VM.
+Local machines are callers or observers, not alternate g2k homes.
 
 Use g2k/OMP when available instead of creating another provider integration.
 Use GitHub issues and pull requests for durable work. Do not assume that local
@@ -32,7 +31,7 @@ provider credentials, filesystem state, or a local g2k daemon exists. See
 `INFRA.md` for the machine-specific access path and boundaries.
 
 Before a g2k review or API call, read g2k's current README:
-https://github.com/Khamel83/g2k/blob/main/README.md.
+https://github.com/Khamel83/hq/blob/main/g2k/README.md.
 For plan reviews use `g2k-review --quality high --caller PROJECT < plan.md`
 (or explicit `frontier`). It has no tools or implementation authority and saves
 a private OCI receipt before printing. Do not invent receipt paths under a
