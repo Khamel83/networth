@@ -11,9 +11,10 @@ Current state only. History before December 28, 2026: [the old handoff](https://
 
 ## Next checks
 
+December 31 is confirmed (checked January 1, 2027): 47 invitations and 28 renewal emails accepted; all runs succeeded.
+
 | When | What | How |
 |---|---|---|
-| December 31 | Invitations in the morning (up to 52); about 30 renewal emails after 4 PM PT | `email_delivery_log`, `automation_runs` |
 | January 3 | Last call to members with no answer | same |
 | January 4 | January pairings; match emails equal pairings. If the count is odd, Natalie sits out and gets the notice | same, and `match_assignments` |
 | January 5 | Then split the two long email functions (TODO M-14) | |
