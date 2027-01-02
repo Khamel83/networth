@@ -13,7 +13,6 @@ Current state only. History before December 28, 2026: [the old handoff](https://
 
 | When | What | How |
 |---|---|---|
-| January 3, 8 AM PT | The watchdog's all-clear: first email with the new Resend key (TODO M-19) | Resend's email list |
 | January 3 | Last call to members with no answer | `email_delivery_log`, `automation_runs` |
 | January 4 | January pairings; match emails equal pairings. If the count is odd, Natalie sits out and gets the notice | `email_delivery_log`, `automation_runs`, `match_assignments` |
 | January 5 | Then split the two long email functions (TODO M-14) | |

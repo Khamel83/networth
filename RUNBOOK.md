@@ -311,6 +311,19 @@ If secrets mismatch, scheduled jobs will fail by design.
 - It uses the general-graph maximum-weight solver, not a size-based greedy fallback; the supported target is 2–100 players.
 - If repeat pairs appear, treat that as a bug and investigate immediately (do not assume expected behavior).
 
+## Hand the Site to a New Owner
+
+The site keeps running during all of these steps. Official pages read January 2, 2027. The domain already belongs to an organizer (Squarespace), so it does not move. The new owner needs free accounts at GitHub, Vercel, Supabase and Resend.
+
+1. **Database.** The new owner makes a Supabase organization and invites the old owner to it. The old owner then uses Project settings > General > Transfer project. Data, address and keys stay the same ([docs](https://supabase.com/docs/guides/platform/project-transfer)).
+2. **Code.** GitHub > Settings > Transfer. The new owner accepts within one day. Secrets move with it ([docs](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)). While it is public, every workflow already runs on GitHub's own machines (`ubuntu-latest`), so nothing changes. Only `gitleaks.yml` has a second setting, `oci-ci`, for a private repository. That machine belongs to the old owner: remove this setting in any case.
+3. **Site.** The old owner makes a [transfer request](https://vercel.com/docs/rest-api/projects/create-project-transfer-request) and sends the link; it works for 24 hours. Settings, domain and daily jobs move with it. The new owner connects the GitHub repository again and pushes one change to prove a deploy.
+4. **Email.** The new owner adds `networthtennis.com` in their Resend account, [claims it](https://resend.com/docs/dashboard/domains/claim), adds the DNS records at Squarespace, makes a key and puts it in `RESEND_API_KEY` in Vercel, then redeploys. Do this step on a day with no league email: sending stops between the claim and the redeploy.
+5. **Alerts.** Set `ADMIN_EMAIL` in Vercel to the new owner.
+6. **Close the door.** New `CRON_SECRET` (the same value in Vercel and GitHub; old opt-in links stop working, so do it right after pairings) and new Supabase keys. Remove the old owner from GitHub, Supabase and Squarespace. The automatic reviewer and merger stop; the new owner merges by hand.
+
+---
+
 ## Database Access (agents do this; never ask the owner to)
 
 Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to the owner.

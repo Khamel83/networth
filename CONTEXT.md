@@ -66,7 +66,7 @@ Each line is in force. Older wording and evidence: [CONTEXT.md before the cleanu
 
 - **January 2, 2027 (owner; asked by Ashley):** organizers get an email each time someone renews, as they do when someone joins. Welcome and password-reset emails are on.
 
-- **December 28, 2026 (owner):** the repository stays public for now. This replaces the December 27 decision to make it private after January 4. Steps if that changes: TODO M-10.
+- **January 2, 2027 (owner):** the repository stays public, and only public information goes into it. An automatic check enforces this (`.gitleaks.toml`). The site must stay easy to hand to a new owner: RUNBOOK, "Hand the Site to a New Owner".
 - **December 28, 2026 (owner):** standings and all member data are for signed-in members only. Nothing about members is public.
 - **December 28, 2026 (owner):** 2026 matches are over, so the season moved to 2027 that day. Later seasons start by themselves each January 1. Member pages show the current season only; nothing is deleted. No new score deadlines.
 - **December 28, 2026 (owner):** simplify the code, the pages and the documents. How the site looks is the organizers' choice and does not change.
