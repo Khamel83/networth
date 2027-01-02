@@ -42,7 +42,9 @@ These processes run without any human intervention:
 | Daily | Read-only health check; fails if current-month pairings are missing after the 1st | GitHub Actions |
 | Daily, 8 AM PST / 9 AM PDT | Watchdog checks job and email records. On days 3–9 it can recover a missed organizer report before it alerts the owner. It also retries an overdue league job first. | Vercel Cron |
 | Every 5 days | Supabase keep-alive ping (free tier pauses after 7 idle days), and scheduled workflows re-enabled to prevent GitHub's 60-day shutoff | GitHub Actions |
-| On player signup / re-join | Notice emailed to Natalie + Ashley; welcome email to the player only if `PUBLIC_TRANSACTIONAL_EMAILS=enabled` | Automatic |
+| On player signup / re-join | Notice emailed to Natalie + Ashley; welcome email to the player only if `PUBLIC_TRANSACTIONAL_EMAILS=enabled` (on since January 2, 2027) | Automatic |
+| On renewal ("I paid", or a payment an organizer enters) | Notice emailed to Natalie + Ashley. After "I paid", the member also gets a confirmation | Automatic |
+| On "Forgot password" | Reset link to the member, at most one every 5 minutes | Automatic |
 | On match score submitted | Games added to both players, pairing marked complete | Automatic (database triggers) |
 
 ### When GitHub Is Late
@@ -244,7 +246,7 @@ Expected: {"status": "healthy"}
 | Website down | Developer (Khamel) |
 | Database issues | Developer |
 | Resend key/access issues | Account owner (Ashley) |
-| Monthly report / signup notice recipients | Change `ORGANIZER_EMAILS` in `api/email.py` (developer) |
+| Monthly report / signup and renewal notice recipients | Change `ORGANIZER_EMAILS` in `api/email.py` (developer) |
 | Domain renewal | Account owner |
 | Player disputes | League admins (Ashley/Natalie) |
 

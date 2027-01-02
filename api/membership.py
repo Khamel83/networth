@@ -39,7 +39,7 @@ class handler(BaseHTTPRequestHandler):
         if not email:
             self._send_error(401, 'Invalid or expired session')
             return None
-        found = table('players').select('id,name,email,is_active,membership_tier').eq('email', email.lower()).execute()
+        found = table('players').select('id,name,email,phone,is_active,membership_tier').eq('email', email.lower()).execute()
         if found.error:
             print(f'Membership player lookup failed: {found.error}')
             self._send_error(500, 'Could not load your membership. Please try again.')
@@ -148,8 +148,9 @@ class handler(BaseHTTPRequestHandler):
             print(f'Payment confirmation not saved: {error}')
             self._send_error(500, 'Could not save your payment confirmation. Please try again.')
             return
-        from api.email import send_renewal_confirmation
+        from api.email import notify_organizers_of_renewal, send_renewal_confirmation
         email = send_renewal_confirmation(player, payment)
+        notify_organizers_of_renewal(player, payment)
         self._send_state(table, player, "You're all set! Your membership is active.",
                          confirmation_email_sent=bool(email.get('sent')))
 

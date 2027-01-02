@@ -206,8 +206,16 @@ class handler(BaseHTTPRequestHandler):
                     })
                     return
 
+                # This form is public and the league has 100 emails a day, so one
+                # member gets at most one reset email every 5 minutes.
+                now = datetime.now(timezone.utc)
+                last = player.get('password_reset_expires')
+                if last and datetime.fromisoformat(last.replace('Z', '+00:00')) > now + timedelta(minutes=55):
+                    self._send_success({"message": "If an account exists, a reset link will be sent."})
+                    return
+
                 reset_token = secrets.token_urlsafe(32)
-                expires = datetime.now(timezone.utc) + timedelta(hours=1)
+                expires = now + timedelta(hours=1)
 
                 reset_token_result = table('players').update({
                     'password_reset_token': reset_token,
@@ -236,7 +244,7 @@ class handler(BaseHTTPRequestHandler):
                     result = send_email(email, "Reset Your Net Worth Tennis Password", html)
 
                     if result.get('sent'):
-                        self._send_success({"message": "Password reset email sent"})
+                        self._send_success({"message": "If an account exists, a reset link will be sent."})
                     elif result.get('blocked'):
                         self._send_success({
                             "message": "If an account exists, a reset link will be sent.",

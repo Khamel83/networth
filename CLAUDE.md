@@ -58,7 +58,7 @@ A page's own `<style>` holds only what is special to it. CI does the full test r
 
 **Scores.** Any real score from 0 to 7 per set is accepted, also when a match was cut short (owner, November 3, 2026). Inserting a match adds the games and closes the pairing by trigger. Edits and deletes go only through `admin_update_match_score` and `admin_delete_match_score`, one transaction each, with no REST fallback. To move a score to another month, delete it and enter it on the right pairing.
 
-**Email.** Every message is claimed in `email_delivery_log` before it is sent, with one stable key per batch. `accepted` means Resend took it. `unknown` and `failed` are repaired only by reconciliation with the same key. Welcome and reset mail also needs `PUBLIC_TRANSACTIONAL_EMAILS=enabled`. The signup notice and monthly report go only to `ORGANIZER_EMAILS`; watchdog alerts go only to `ADMIN_EMAIL`. GitHub workflows never send alerts.
+**Email.** Every message is claimed in `email_delivery_log` before it is sent, with one stable key per batch. `accepted` means Resend took it. `unknown` and `failed` are repaired only by reconciliation with the same key. Welcome and reset mail also needs `PUBLIC_TRANSACTIONAL_EMAILS=enabled`. The signup notice, renewal notice and monthly report go only to `ORGANIZER_EMAILS`; watchdog alerts go only to `ADMIN_EMAIL`. GitHub workflows never send alerts.
 
 ## Lessons that still bite
 
