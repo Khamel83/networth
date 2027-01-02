@@ -1,0 +1,37 @@
+# Only public information may enter this public repository (owner, January 2, 2027).
+# The Gitleaks check reads this file on every pull request, documents included.
+# It looks at each added commit, so "add, then delete" is caught too.
+# A new public address goes into an allowlist below. Member data never does.
+title = "Net Worth Tennis: public content only"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "private-email-address"
+description = "An email address that is not on the public list. Use name@example.net in tests and examples."
+regex = '''(?i)\b[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b'''
+keywords = ["@"]
+[[rules.allowlists]]
+description = "Example addresses, the site's own address, and the two organizers already in the code"
+regexes = [
+  '''(?i)@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$''',
+  '''(?i)@test\.com$''',
+  '''(?i)^(?:your@email\.com|admin@yourleague\.com|a@b\.co)$''',
+  '''(?i)^(?:hello@networthtennis\.com|khamel@khamel\.com|noreply@anthropic\.com|git@github\.com)$''',
+  '''(?i)^(?:nmcoffen|ashleybrooke\.kaufman)@gmail\.com$''',
+]
+
+[[rules]]
+id = "private-phone-number"
+description = "A US phone number. Use 555-0100 or (555) 555-5555 in tests and examples."
+regex = '''(?:^|[^0-9A-Za-z./_-])(\(?[2-9][0-9]{2}\)?[-. ]{1,2}[2-9][0-9]{2}[-. ][0-9]{4})(?:[^0-9A-Za-z_-]|$)'''
+secretGroup = 1
+[[rules.allowlists]]
+description = "555 is not a real area code"
+regexes = ['''^\(?555\)?''']
+
+[[rules]]
+id = "private-file"
+description = "A data export, database, backup, settings file or session record"
+path = '''(?i)(?:^|/)\.env(?:\.(?:local|vercel|production|staging|development|preview|test))?$|\.(?:csv|xlsx?|db|sqlite3?|age|dump|bak)$|^docs/sessions/'''

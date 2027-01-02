@@ -9,15 +9,16 @@ Finished work with its evidence, up to December 28, 2026: [the old list](https:/
 - [ ] M-13 No silent misses (owner, December 28, 2026): evening backup on Vercel Cron, locks that expire, no green run without a record, match emails recovered after a crash. Tests: `tests/test_missed_jobs.py`. Live since December 28, 2026: https://github.com/Khamel83/networth/pull/123. December 31 ran once. Next: check with M-3 that January 3 and January 4 each ran once.
 - [ ] January 4, 2027: if the count is odd, confirm that Natalie sat out and got the skip email, and that Ashley is next. Confirm that the scheduled workflows stayed on.
 - [ ] M-18 Before the next migration: get a new Supabase account token from the owner. The old one was ended on January 1, 2027. Read-only checks do not need it (RUNBOOK, "Database Access").
-- [ ] M-19 The site's Resend key was deleted by mistake on January 2, 2027, about 12:28 AM PT, in the cleanup of leaked keys. Repaired at 12:55 AM PT with the key `Dec28_API` and a redeploy of `f2b5cf8`. Resend accepts the key and the domain is verified. No scheduled league or membership email was due in between. Next: confirm the first real email after the repair (the watchdog's all-clear of January 3, 8 AM PT).
+- [x] M-19 The site's Resend key was deleted by mistake on January 2, 2027, about 12:28 AM PT, in the cleanup of leaked keys. Repaired at 12:55 AM PT with the key `Dec28_API`. Proof: a password-reset email from the live site was delivered to the owner at 1:08 AM PT.
 - [ ] M-20 Renewal notice to both organizers, and welcome and password-reset emails on (owner, January 2, 2027). The code limits reset emails to one per member every 5 minutes. Next: after the first real renewal, confirm that the notice was delivered to both organizers.
+- [ ] M-21 After the January 4 pairings are checked: move the two organizer email addresses from the code to a Vercel setting (issue #87), then remove them from the list in `.gitleaks.toml`.
 - [ ] M-14 Split the long `do_POST` functions in `api/email.py` and `api/pairings.py`, and remove the actions nothing calls (`check_recent_send`, `resend_match_emails`, `send`, `send_welcome`, `clear_period`). Not before the January 4 pairings are checked: these two files send the January emails.
 - [ ] After the first eligible natural recovery of the monthly report, verify both organizer delivery records and one hour of Resend request analytics. The first eligible report covers January 2027.
 - [ ] Yearly: domain renewal, Resend domain check, CSV export of players/matches
 
 ## Not now
 
-- [ ] M-10 Make this repository private. Owner, December 28, 2026: public for now. If that changes, do these first: move every workflow from `ubuntu-latest` to `oci-ci` (hosted minutes are used up, so scheduled emails and pairings would not start), and replace Vercel's Git deploys (the Hobby plan blocks private-repo commits by anyone but the owner, and our merges are by bots). Then update the public-repo rules in `CLAUDE.md` and `RUNBOOK.md` and the visibility in the infra catalog.
+- [x] M-10 ~~Make this repository private.~~ Dropped: it stays public, with an enforced rule for public information only (owner, January 2, 2027; `.gitleaks.toml`). Private would stop the scheduled jobs (no hosted minutes left) and the deploys (Vercel Hobby refuses private-repo commits by bots).
 
 ## Done
 
