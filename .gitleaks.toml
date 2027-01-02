@@ -13,13 +13,12 @@ description = "An email address that is not on the public list. Use name@example
 regex = '''(?i)\b[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b'''
 keywords = ["@"]
 [[rules.allowlists]]
-description = "Example addresses, the site's own address, and the two organizers already in the code"
+description = "Example addresses, and the addresses of the site, of Claude's commit line and of git itself"
 regexes = [
   '''(?i)@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$''',
   '''(?i)@test\.com$''',
   '''(?i)^(?:your@email\.com|admin@yourleague\.com|a@b\.co)$''',
-  '''(?i)^(?:hello@networthtennis\.com|khamel@khamel\.com|noreply@anthropic\.com|git@github\.com)$''',
-  '''(?i)^(?:nmcoffen|ashleybrooke\.kaufman)@gmail\.com$''',
+  '''(?i)^(?:hello@networthtennis\.com|noreply@anthropic\.com|git@github\.com)$''',
 ]
 
 [[rules]]
