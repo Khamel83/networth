@@ -13,15 +13,16 @@ Current state only. History before December 28, 2026: [the old handoff](https://
 
 | When | What | How |
 |---|---|---|
-| December 31 | Invitations in the morning (up to 52); about 30 renewal emails after 4 PM PT | `email_delivery_log`, `automation_runs` |
-| January 3 | Last call to members with no answer | same |
-| January 4 | January pairings; match emails equal pairings. If the count is odd, Natalie sits out and gets the notice | same, and `match_assignments` |
+| January 3, 8 AM PT | The watchdog's all-clear: first email with the new Resend key (TODO M-19) | Resend's email list |
+| January 3 | Last call to members with no answer | `email_delivery_log`, `automation_runs` |
+| January 4 | January pairings; match emails equal pairings. If the count is odd, Natalie sits out and gets the notice | `email_delivery_log`, `automation_runs`, `match_assignments` |
 | January 5 | Then split the two long email functions (TODO M-14) | |
 
 The watchdog emails the owner if one of these does not run. To undo the 2027 release: RUNBOOK, "Undo the 2027 Release".
 
 ## Good to know
 
+- The site sends with the Resend key `Dec28_API` (since January 2, 2027). The key lives in Vercel, so a search of the machines does not find its use.
 - `secrets get NETWORTH_CRON_SECRET` is this project's cron secret. The shared `CRON_SECRET` gets 401.
 - `Khamel83/networth2` is a private copy from November 2026. It is not deployed and has no 2027 memberships. This repository is the one in use.
 - History was rewritten on November 2, 2026. Commit hashes in older notes do not match. A clone from before that date must not push.
