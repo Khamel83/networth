@@ -185,6 +185,8 @@ Visit: https://www.networthtennis.com/api/email
 Expected: {"status": "ready"}
 ```
 
+`ready` proves only that a key is present, not that Resend accepts it. To test the key, send nothing and run `GET https://api.resend.com/domains` with the value from Vercel (`site_env RESEND_API_KEY`, see "Database Access"). 200 is good. 400 "API key is invalid" means that somebody deleted the key at Resend.
+
 If it says "not_configured", `RESEND_API_KEY` is missing in Vercel.
 1. Go to Vercel dashboard > Your project > Settings > Environment Variables
 2. Check that `RESEND_API_KEY` exists and has a value
@@ -259,7 +261,7 @@ These are set in Vercel and should NOT be changed unless necessary:
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-side database access | Supabase > Settings > API |
 | `EMAIL_DELIVERY_MODE` | `live` to send email | Set by the owner |
 | `PUBLIC_TRANSACTIONAL_EMAILS` | `enabled` for welcome/reset mail | Set by the owner |
-| `RESEND_API_KEY` | Email sending | Resend dashboard |
+| `RESEND_API_KEY` | Email sending | Same value as `Dec28_API` in Resend and the 1Password item "Resend API key: Dec28_API" (since January 2, 2027). Do not delete it. After a change, redeploy |
 | `SITE_URL` | Link generation | `https://www.networthtennis.com` |
 | `CRON_SECRET` | Protect scheduled endpoints | Must match GitHub + Vercel |
 
@@ -313,7 +315,19 @@ Agents apply Supabase migrations and data fixes themselves. Do not hand SQL to t
 
 - **Project ref:** `kqhvmcbbquejzbsfkdjs` (project "Net Worth"). It is the host of the production `SUPABASE_URL`.
 - **Trap:** the vault's `SUPABASE_URL` and `SUPABASE_PROJECT_REF` (`services.env`) point at a different, inactive project (`oneshot-web`, `rkhvyldjbtwvtpwcbipj`). Do not use them. The vault `VERCEL_TOKEN` is invalid; use the Vercel connector (project `prj_6XtuizJD5SBBJRigXYAdyynaCAJs`, team `team_a4K2ERnkMFkgQDlfDQXYOF1z`) to read the real `SUPABASE_URL` if this ever changes.
-- **Credential:** `secrets get SUPABASE_ACCESS_TOKEN` (a Supabase account token; it works for this project). Never print it.
+- **Read-only checks** (tested January 2, 2027). The site's own database key is in Vercel. Use it only to read, and never print it:
+  ```bash
+  V="https://api.vercel.com"; P=prj_6XtuizJD5SBBJRigXYAdyynaCAJs; T=teamId=team_a4K2ERnkMFkgQDlfDQXYOF1z
+  VT="$(secrets get VERCEL_API_TOKEN)"
+  site_env() {  # value of one Vercel setting of the site
+    local id; id="$(curl -s -H "Authorization: Bearer $VT" "$V/v10/projects/$P/env?$T" | jq -r --arg k "$1" '.envs[]|select(.key==$k)|.id')"
+    curl -s -H "Authorization: Bearer $VT" "$V/v1/projects/$P/env/$id?$T" | jq -r .value
+  }
+  DB="$(site_env SUPABASE_URL)"; KEY="$(site_env SUPABASE_SERVICE_ROLE_KEY)"
+  curl -s -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+    "$DB/rest/v1/email_delivery_log?select=action,period_label,delivery_status&period_label=eq.January%202027"
+  ```
+- **Migrations and SQL** need a Supabase account token. The old one (`SUPABASE_ACCESS_TOKEN`) was ended on January 1, 2027, because it had leaked; it answers 401. Before the next migration, get a new one from the owner with `~/code/infra/scripts/ask-secret` (TODO M-18). Never print it.
 - **Run SQL** (no psql or Supabase CLI needed). Build the JSON with Python so quoting is safe, then:
   `curl -X POST https://api.supabase.com/v1/projects/kqhvmcbbquejzbsfkdjs/database/query -H "Authorization: Bearer $(secrets get SUPABASE_ACCESS_TOKEN)" -H "Content-Type: application/json" --data '{"query": "<sql>"}'`
   It returns `[]` with HTTP 201 for DDL. Use `begin; ...; commit;` for data fixes so they are all or nothing.
