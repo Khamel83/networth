@@ -106,6 +106,28 @@ def renewal_confirmation_message(player, expires_on, first=False):
                     _page(heading, player.get('name'), body, 'Visit Your Dashboard', f'{SITE}/dashboard'))
 
 
+def organizer_renewal_message(recipients, player, payment, recorded_by=None):
+    """Heads-up to the organizers that a member renewed (or started a membership)."""
+    first = payment.get('kind') == 'new'
+    name = (player.get('name') or 'Someone').strip()
+    how = (f'Entered by an organizer ({recorded_by})' if recorded_by
+           else f'Confirmed "I paid" (${MEMBERSHIP_PRICE}). Please check Venmo')
+    rows = ''.join(
+        f'<tr><td style="padding:6px 10px;color:#999;white-space:nowrap;">{label}</td>'
+        f'<td style="padding:6px 10px;">{escape(str(value))}</td></tr>'
+        for label, value in (
+            ('Name', name), ('Email', player.get('email') or '-'), ('Phone', player.get('phone') or '-'),
+            ('Payment', how), ('Active through', long_date(payment.get('term_end'))),
+        ))
+    body = f"""                <p><strong>{escape(name)}</strong> just {'started a membership' if first else 'renewed'}.</p>
+                <table style="width:100%;border-collapse:collapse;font-size:14px;">{rows}</table>
+%BUTTON%"""
+    message = _message(None, f"{'New membership' if first else 'Renewed'}: {name}"[:150],
+                       _page('New Membership!' if first else 'Renewed!', 'Natalie and Ashley', body,
+                             'Open the admin page', f'{SITE}/admin'))
+    return {**message, 'to': list(recipients)}
+
+
 # ------------------------------------------------------------------ recipients
 def opt_in_recipients(table, period, today):
     """Active members who have not answered for this month (yes or no)."""

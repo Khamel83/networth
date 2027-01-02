@@ -249,11 +249,27 @@ def test_i_paid_activates_without_an_organizer():
     db = DB(players=[player('amy')], memberships=[term('amy', '2028-01-20')])
     with patch('api.email.send_email', return_value={'sent': True}) as send:
         status, data = call(db, {'action': 'confirm_payment'}, rpc)
-    assert status == 200 and data['membership']['status'] == 'active'
+    assert status == 200 and data['membership']['status'] == 'active' and data['confirmation_email_sent'] is True
     name, params = rpc.call_args[0]
     assert name == 'record_membership_payment' and params['p_recorded_by'] is None and params['p_amount'] == 50
-    to, subject, html = send.call_args[0]
+    (to, _, html), (notice_to, notice_subject, notice_html) = (c[0] for c in send.call_args_list)
     assert to == 'amy@example.net' and 'January 20, 2028' in html
+    from api.email import ORGANIZER_EMAILS
+    assert notice_to == list(ORGANIZER_EMAILS) and notice_subject.startswith('Renewed: ')
+    assert 'January 20, 2028' in notice_html and 'amy@example.net' in notice_html and 'I paid' in notice_html
+
+
+def test_renewal_still_counts_when_the_organizer_notice_fails():
+    db = DB(players=[player('amy')], memberships=[term('amy', '2028-01-20')])
+    with patch('api.email.send_email', side_effect=[{'sent': True}, RuntimeError('resend down')]):
+        status, data = call(db, {'action': 'confirm_payment'}, saved({'id': 'p', 'kind': 'renewed', 'term_end': '2028-01-20'}))
+    assert status == 200 and data['confirmation_email_sent'] is True
+
+
+def test_organizer_notice_escapes_names_and_says_when_it_is_a_first_membership():
+    from api.membership_emails import organizer_renewal_message
+    message = organizer_renewal_message(['o@example.net'], {'name': '<img src=x>'}, {'kind': 'new', 'term_end': '2028-01-31'})
+    assert '<img src=x' not in message['html'] and message['subject'].startswith('New membership: ')
 
 
 def test_i_paid_twice_changes_nothing_and_sends_nothing():
@@ -424,6 +440,14 @@ def admin(db, body, rpc=None):
     with patch('api.supabase_http.table', db), patch('api.supabase_http.rpc', rpc or Mock()):
         h._membership_action(body.pop('action'), 'amy', body, 'org@example.net')
     return h.send_response.call_args[0][0], json.loads(h.wfile.getvalue())
+
+
+def test_payment_entered_by_an_organizer_also_sends_the_notice():
+    with patch('api.email.send_email', return_value={'sent': True}) as send:
+        status, _ = admin(DB(players=[player('amy')]), {'action': 'record_payment'},
+                          saved({'id': 'p', 'kind': 'renewed', 'term_end': '2028-01-31'}))
+    assert status == 200 and send.call_count == 1
+    assert 'org@example.net' in send.call_args[0][2] and 'amy@example.net' in send.call_args[0][2]
 
 
 def test_admin_dates_clear_the_review_flag():

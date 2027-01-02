@@ -42,7 +42,7 @@ SENDER_EMAIL = f'{SENDER_NAME} <hello@networthtennis.com>'
 REPLY_TO_EMAIL = 'ashleybrooke.kaufman@gmail.com'
 RESEND_BATCH_SIZE = 100
 # The two league organizers (not the sysadmin). Approved by the owner as the
-# only recipients of the monthly report and new-signup notices.
+# only recipients of the monthly report and the signup and renewal notices.
 ORGANIZER_EMAILS = (
     'nmcoffen@gmail.com',              # Natalie
     'ashleybrooke.kaufman@gmail.com',  # Ashley
@@ -813,6 +813,24 @@ def notify_organizers_of_signup(player, rejoined=False):
         return send_email(list(ORGANIZER_EMAILS), subject, get_new_signup_email_html(player, rejoined))
     except Exception as e:
         print(f"Organizer signup notice failed: {e}")
+        return {'success': False, 'sent': False, 'error': str(e)}
+
+
+def notify_organizers_of_renewal(player, payment, recorded_by=None):
+    """Email Natalie + Ashley about a renewal (Ashley, January 2027).
+
+    Same rules as the signup notice: fixed recipients, live delivery only,
+    best-effort. A failed notice never fails the renewal.
+    """
+    try:
+        from api.membership_emails import organizer_renewal_message
+        message = organizer_renewal_message(ORGANIZER_EMAILS, player, payment, recorded_by)
+        result = send_email(message['to'], message['subject'], message['html'])
+        if not result.get('sent') and not result.get('blocked'):
+            print(f"Organizer renewal notice not sent: {result.get('error')}")
+        return result
+    except Exception as e:
+        print(f"Organizer renewal notice failed: {e}")
         return {'success': False, 'sent': False, 'error': str(e)}
 
 

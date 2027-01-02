@@ -450,6 +450,11 @@ class handler(BaseHTTPRequestHandler):
             if error:
                 print(f'record_payment failed: {error}')
                 return self._send_error(500, 'Payment not saved; nothing was changed')
+            from api.email import notify_organizers_of_renewal
+            member = table('players').select('name,email,phone').eq('id', player_id).execute()
+            if member.error or not member.data:
+                print(f'Renewal notice has no member details: {member.error}')
+            notify_organizers_of_renewal((member.data or [{}])[0], payment, recorded_by=admin_email)
             return self._send_success({'message': 'Payment recorded', 'payment': payment})
 
         if action in ('verify_payment', 'unverify_payment'):
